@@ -1,9 +1,24 @@
 /* eslint-disable */
 /**
- * Generated from config/schema/resolved-run.schema.json by scripts/generate-config-types.ts.
+ * Generated from config/schema/resolved-run.schema.json by scripts/generate-types.ts.
  * Do not edit: change the Pydantic models, then run `npm run config:schema && npm run config:types`.
  */
 
+/**
+ * Test-case fields a metric can need. Per-turn fields of conversations reuse the same names.
+ */
+export type TCField =
+  | 'input'
+  | 'actual_output'
+  | 'expected_output'
+  | 'context'
+  | 'retrieval_context'
+  | 'tools_called'
+  | 'expected_tools'
+  | 'turns'
+  | 'chatbot_role'
+  | 'scenario'
+  | 'expected_outcome';
 export type JsonValue = unknown;
 
 /**
@@ -38,7 +53,7 @@ export interface JudgeConfig {
    */
   model: string;
   /**
-   * Variable holding the key.
+   * Variable holding the key. Unset = the provider's usual variable (OPENAI_API_KEY, AZURE_OPENAI_API_KEY, ANTHROPIC_API_KEY, GOOGLE_API_KEY); ollama and bedrock take none.
    */
   api_key_env: string | null;
   /**
@@ -798,6 +813,7 @@ export interface PlannedMetric {
   threshold: number;
   uses_judge: boolean;
   custom: boolean;
+  requires: TCField[];
 }
 export interface ResolvedDatasets {
   agentic: Dataset | null;

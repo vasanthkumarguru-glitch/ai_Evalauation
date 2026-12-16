@@ -1476,8 +1476,8 @@
               "type": "null"
             }
           ],
-          "default": "OPENAI_API_KEY",
-          "description": "Variable holding the key.",
+          "default": null,
+          "description": "Variable holding the key. Unset = the provider's usual variable (OPENAI_API_KEY, AZURE_OPENAI_API_KEY, ANTHROPIC_API_KEY, GOOGLE_API_KEY); ollama and bedrock take none.",
           "title": "Api Key Env"
         },
         "temperature": {
@@ -2296,6 +2296,13 @@
         "custom": {
           "title": "Custom",
           "type": "boolean"
+        },
+        "requires": {
+          "items": {
+            "$ref": "#/$defs/TCField"
+          },
+          "title": "Requires",
+          "type": "array"
         }
       },
       "required": [
@@ -2304,7 +2311,8 @@
         "kind",
         "threshold",
         "uses_judge",
-        "custom"
+        "custom",
+        "requires"
       ],
       "title": "PlannedMetric",
       "type": "object"
@@ -2883,6 +2891,24 @@
       ],
       "title": "ServiceConfig",
       "type": "object"
+    },
+    "TCField": {
+      "description": "Test-case fields a metric can need. Per-turn fields of conversations reuse the same names.",
+      "enum": [
+        "input",
+        "actual_output",
+        "expected_output",
+        "context",
+        "retrieval_context",
+        "tools_called",
+        "expected_tools",
+        "turns",
+        "chatbot_role",
+        "scenario",
+        "expected_outcome"
+      ],
+      "title": "TCField",
+      "type": "string"
     },
     "TaskCompletionParams": {
       "additionalProperties": false,

@@ -54,7 +54,7 @@ ignore = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S101", "S105", "S106", "PLR0915"]
+"{tests,evals}/**" = ["S101", "S105", "S106", "PLR0915"]
 
 [tool.ruff.lint.flake8-tidy-imports]
 ban-relative-imports = "all"
@@ -65,7 +65,7 @@ strict = true
 python_version = "3.12"
 plugins = ["pydantic.mypy"]
 mypy_path = "src"
-files = ["src", "tests"]
+files = ["src", "tests", "evals"]
 warn_unreachable = true
 
 [tool.pydantic-mypy]
@@ -78,7 +78,15 @@ warn_required_dynamic_aliases = true
 testpaths = ["tests"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
-addopts = ["-ra", "--strict-markers", "--strict-config"]
+# DeepEval's pytest plugin is for `deepeval test run evals/` (it passes `-p deepeval` itself).
+addopts = ["-ra", "--strict-markers", "--strict-config", "-p", "no:deepeval"]
 markers = [
   "live: calls a real judge LLM (needs OPENAI_API_KEY); deselected unless -m live is given",
+]
+# Warnings fail the tests; each ignore below names a known third-party notice.
+filterwarnings = [
+  "error",
+  # DeepEval 4.x: Toxicity/Bias/Hallucination/Misuse now score 1 = pass like every other metric, which
+  # the catalog already assumes (thresholds are minimums).
+  "ignore:'(Hallucination|Toxicity|Bias|Misuse)Metric' now scores in the same direction:DeprecationWarning",
 ]

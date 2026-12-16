@@ -1,0 +1,632 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "CaptureRecord": {
+      "additionalProperties": false,
+      "description": "One line of a capture file (reports/captures/<run-id>/*.jsonl).",
+      "properties": {
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "captured_at": {
+          "description": "ISO 8601 timestamp.",
+          "title": "Captured At",
+          "type": "string"
+        },
+        "interface": {
+          "enum": [
+            "api",
+            "ui"
+          ],
+          "title": "Interface",
+          "type": "string"
+        },
+        "project": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Playwright project, e.g. rag-api.",
+          "title": "Project"
+        },
+        "request": {
+          "$ref": "#/$defs/EvaluateRequest"
+        },
+        "response": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EvaluateResponse"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Inline verdict, if scored."
+        }
+      },
+      "required": [
+        "schema_version",
+        "captured_at",
+        "interface",
+        "project",
+        "request",
+        "response"
+      ],
+      "title": "CaptureRecord",
+      "type": "object"
+    },
+    "ConversationCase": {
+      "additionalProperties": false,
+      "description": "A whole conversation: the golden's user turns and the application's replies.",
+      "properties": {
+        "kind": {
+          "const": "conversation",
+          "title": "Kind",
+          "type": "string"
+        },
+        "turns": {
+          "items": {
+            "$ref": "#/$defs/TurnIn"
+          },
+          "minItems": 1,
+          "title": "Turns",
+          "type": "array"
+        }
+      },
+      "required": [
+        "kind",
+        "turns"
+      ],
+      "title": "ConversationCase",
+      "type": "object"
+    },
+    "EvaluateRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "application": {
+          "enum": [
+            "agentic",
+            "rag",
+            "chatbot"
+          ],
+          "title": "Application",
+          "type": "string"
+        },
+        "golden_id": {
+          "minLength": 1,
+          "title": "Golden Id",
+          "type": "string"
+        },
+        "case": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/SingleTurnCase"
+            },
+            {
+              "$ref": "#/$defs/ConversationCase"
+            }
+          ],
+          "title": "Case"
+        },
+        "run_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Run Id"
+        },
+        "metadata": {
+          "additionalProperties": {
+            "$ref": "#/$defs/JsonValue"
+          },
+          "title": "Metadata",
+          "type": "object"
+        }
+      },
+      "required": [
+        "application",
+        "golden_id",
+        "case",
+        "run_id",
+        "metadata"
+      ],
+      "title": "EvaluateRequest",
+      "type": "object"
+    },
+    "EvaluateResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "application": {
+          "enum": [
+            "agentic",
+            "rag",
+            "chatbot"
+          ],
+          "title": "Application",
+          "type": "string"
+        },
+        "golden_id": {
+          "title": "Golden Id",
+          "type": "string"
+        },
+        "run_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Run Id"
+        },
+        "passed": {
+          "description": "No metric failed or errored (skipped metrics do not count).",
+          "title": "Passed",
+          "type": "boolean"
+        },
+        "results": {
+          "items": {
+            "$ref": "#/$defs/MetricResult"
+          },
+          "title": "Results",
+          "type": "array"
+        }
+      },
+      "required": [
+        "application",
+        "golden_id",
+        "run_id",
+        "passed",
+        "results"
+      ],
+      "title": "EvaluateResponse",
+      "type": "object"
+    },
+    "HealthResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "const": "ok",
+          "title": "Status",
+          "type": "string"
+        },
+        "version": {
+          "title": "Version",
+          "type": "string"
+        },
+        "config_path": {
+          "title": "Config Path",
+          "type": "string"
+        },
+        "applications": {
+          "items": {
+            "enum": [
+              "agentic",
+              "rag",
+              "chatbot"
+            ],
+            "type": "string"
+          },
+          "title": "Applications",
+          "type": "array"
+        },
+        "judge": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Judge"
+        },
+        "mode": {
+          "enum": [
+            "inline",
+            "capture_only"
+          ],
+          "title": "Mode",
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "version",
+        "config_path",
+        "applications",
+        "judge",
+        "mode"
+      ],
+      "title": "HealthResponse",
+      "type": "object"
+    },
+    "JsonValue": {},
+    "MetricResult": {
+      "additionalProperties": false,
+      "properties": {
+        "metric": {
+          "title": "Metric",
+          "type": "string"
+        },
+        "deepeval_class": {
+          "title": "Deepeval Class",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "single_turn",
+            "multi_turn"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "custom": {
+          "title": "Custom",
+          "type": "boolean"
+        },
+        "status": {
+          "enum": [
+            "passed",
+            "failed",
+            "skipped",
+            "error"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "score": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Mean over `repeat` measurements.",
+          "title": "Score"
+        },
+        "scores": {
+          "description": "One score per measurement.",
+          "items": {
+            "type": "number"
+          },
+          "title": "Scores",
+          "type": "array"
+        },
+        "threshold": {
+          "title": "Threshold",
+          "type": "number"
+        },
+        "success": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "DeepEval's verdict (all measurements must pass).",
+          "title": "Success"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Reason"
+        },
+        "error": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Error"
+        },
+        "evaluation_cost": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Evaluation Cost"
+        },
+        "duration_ms": {
+          "title": "Duration Ms",
+          "type": "integer"
+        },
+        "judge": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Judge"
+        },
+        "cached": {
+          "title": "Cached",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "metric",
+        "deepeval_class",
+        "kind",
+        "custom",
+        "status",
+        "score",
+        "scores",
+        "threshold",
+        "success",
+        "reason",
+        "error",
+        "evaluation_cost",
+        "duration_ms",
+        "judge",
+        "cached"
+      ],
+      "title": "MetricResult",
+      "type": "object"
+    },
+    "SingleTurnCase": {
+      "additionalProperties": false,
+      "description": "One question and the application's answer.",
+      "properties": {
+        "kind": {
+          "const": "single_turn",
+          "title": "Kind",
+          "type": "string"
+        },
+        "input": {
+          "title": "Input",
+          "type": "string"
+        },
+        "actual_output": {
+          "title": "Actual Output",
+          "type": "string"
+        },
+        "retrieval_context": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Retrieved chunks; null when the adapter does not capture sources.",
+          "title": "Retrieval Context"
+        },
+        "tools_called": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/ToolCallIn"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Tools the agent called; [] = none, null = not captured.",
+          "title": "Tools Called"
+        },
+        "latency_ms": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Latency Ms"
+        }
+      },
+      "required": [
+        "kind",
+        "input",
+        "actual_output",
+        "retrieval_context",
+        "tools_called",
+        "latency_ms"
+      ],
+      "title": "SingleTurnCase",
+      "type": "object"
+    },
+    "ToolCallIn": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "input_parameters": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "$ref": "#/$defs/JsonValue"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Input Parameters"
+        },
+        "output": {
+          "$ref": "#/$defs/JsonValue",
+          "default": null
+        },
+        "description": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Description"
+        },
+        "reasoning": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reasoning"
+        }
+      },
+      "required": [
+        "name",
+        "input_parameters",
+        "output",
+        "description",
+        "reasoning"
+      ],
+      "title": "ToolCallIn",
+      "type": "object"
+    },
+    "TurnIn": {
+      "additionalProperties": false,
+      "properties": {
+        "role": {
+          "enum": [
+            "user",
+            "assistant"
+          ],
+          "title": "Role",
+          "type": "string"
+        },
+        "content": {
+          "title": "Content",
+          "type": "string"
+        },
+        "retrieval_context": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Retrieval Context"
+        },
+        "tools_called": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/ToolCallIn"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tools Called"
+        },
+        "latency_ms": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Latency Ms"
+        }
+      },
+      "required": [
+        "role",
+        "content",
+        "retrieval_context",
+        "tools_called",
+        "latency_ms"
+      ],
+      "title": "TurnIn",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Schema root that bundles every contract type (only used to generate TypeScript types).",
+  "properties": {
+    "request": {
+      "$ref": "#/$defs/EvaluateRequest"
+    },
+    "response": {
+      "$ref": "#/$defs/EvaluateResponse"
+    },
+    "capture": {
+      "$ref": "#/$defs/CaptureRecord"
+    },
+    "health": {
+      "$ref": "#/$defs/HealthResponse"
+    }
+  },
+  "required": [
+    "request",
+    "response",
+    "capture",
+    "health"
+  ],
+  "title": "EvalApiContract",
+  "type": "object"
+}

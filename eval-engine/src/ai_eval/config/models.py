@@ -366,12 +366,27 @@ class Applications(StrictModel):
 JudgeProvider = Literal["openai", "azure_openai", "anthropic", "gemini", "ollama", "bedrock"]
 
 
+#: The variable each provider's key is read from unless `api_key_env` says otherwise (None = no key).
+DEFAULT_KEY_ENV: dict[str, str | None] = {
+    "openai": "OPENAI_API_KEY",
+    "azure_openai": "AZURE_OPENAI_API_KEY",
+    "anthropic": "ANTHROPIC_API_KEY",
+    "gemini": "GOOGLE_API_KEY",
+    "ollama": None,
+    "bedrock": None,
+}
+
+
 class JudgeConfig(StrictModel):
     """The LLM that DeepEval uses as judge for LLM-based metrics."""
 
     provider: JudgeProvider = "openai"
     model: str = Field(default="gpt-5.4", description="Pin a dated snapshot for reproducible scores.")
-    api_key_env: EnvVarName | None = Field(default="OPENAI_API_KEY", description="Variable holding the key.")
+    api_key_env: EnvVarName | None = Field(
+        default=None,
+        description="Variable holding the key. Unset = the provider's usual variable (OPENAI_API_KEY, "
+        "AZURE_OPENAI_API_KEY, ANTHROPIC_API_KEY, GOOGLE_API_KEY); ollama and bedrock take none.",
+    )
     temperature: float | None = Field(
         default=0.0, ge=0, le=2, description="Ignored by models that do not support it."
     )
@@ -379,6 +394,15 @@ class JudgeConfig(StrictModel):
     options: dict[str, str | int | float | bool] = Field(
         default_factory=dict, description="Provider-specific settings, e.g. Azure deployment_name."
     )
+
+    @model_validator(mode="before")
+    @classmethod
+    def _default_key_env(cls, data: Any) -> Any:
+        if isinstance(data, dict) and "api_key_env" not in data:
+            provider = data.get("provider", "openai")
+            if isinstance(provider, str) and provider in DEFAULT_KEY_ENV:
+                return {**data, "api_key_env": DEFAULT_KEY_ENV[provider]}
+        return data
 
 
 class ServiceConfig(StrictModel):

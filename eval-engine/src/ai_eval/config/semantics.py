@@ -32,6 +32,7 @@ from ai_eval.metrics.catalog import (
     MetricKind,
     MetricSpec,
     TCField,
+    geval_requires,
 )
 from ai_eval.paths import resolve_from_root
 
@@ -159,22 +160,6 @@ def _check_metric(
     )
 
 
-_GEVAL_FIELD_MAP: dict[str, TCField] = {
-    "input": TCField.INPUT,
-    "actual_output": TCField.ACTUAL_OUTPUT,
-    "expected_output": TCField.EXPECTED_OUTPUT,
-    "context": TCField.CONTEXT,
-    "retrieval_context": TCField.RETRIEVAL_CONTEXT,
-    "tools_called": TCField.TOOLS_CALLED,
-    "expected_tools": TCField.EXPECTED_TOOLS,
-    "role": TCField.TURNS,
-    "content": TCField.TURNS,
-    "scenario": TCField.SCENARIO,
-    "expected_outcome": TCField.EXPECTED_OUTCOME,
-    "chatbot_role": TCField.CHATBOT_ROLE,
-}
-
-
 def _check_custom_metric(
     metric: CustomMetric,
     *,
@@ -193,16 +178,14 @@ def _check_custom_metric(
             f"{', '.join(invalid)} cannot be used by {metric.type}; allowed: {', '.join(allowed)}",
         )
         return
-    fields = {_GEVAL_FIELD_MAP[name] for name in metric.evaluation_params}
-    if multi:
-        fields.add(TCField.TURNS)
+    fields = geval_requires(list(metric.evaluation_params), multi_turn=multi)
     spec = MetricSpec(
         key=metric.name,
         class_name="ConversationalGEval" if multi else "GEval",
         kind=MetricKind.MULTI_TURN if multi else MetricKind.SINGLE_TURN,
         group="safety",
         apps=frozenset(),
-        requires=frozenset(fields),
+        requires=fields,
         summary="custom",
     )
     _check_metric(spec, None, app_cfg=app_cfg, caps=caps, dataset=dataset, path=path, out=out)
@@ -338,6 +321,13 @@ def validate_semantics(
 
     if uses_judge(config) and config.judge.provider in _KEYED_PROVIDERS and not config.judge.api_key_env:
         out.error("judge.api_key_env", f"the {config.judge.provider} judge needs an API key variable")
+    if config.judge.provider not in _KEYED_PROVIDERS and config.judge.api_key_env:
+        out.error(
+            "judge.api_key_env",
+            f"the {config.judge.provider} judge takes no API key (it uses "
+            f"{'the AWS credential chain' if config.judge.provider == 'bedrock' else 'a local server'}); "
+            "remove api_key_env",
+        )
     _check_redteam(config, root, out)
 
     if check_env:

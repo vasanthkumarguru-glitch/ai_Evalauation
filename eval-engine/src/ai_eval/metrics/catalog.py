@@ -427,3 +427,26 @@ GEVAL_MULTI_TURN_FIELDS = (
     "role", "content", "scenario", "expected_outcome", "context", "retrieval_context", "chatbot_role",
     "tools_called", "expected_tools",
 )  # fmt: skip
+#: G-Eval `evaluation_params` → the test-case field each one reads ("role"/"content" read the turns).
+GEVAL_FIELD_MAP: dict[str, TCField] = {
+    "input": TCField.INPUT,
+    "actual_output": TCField.ACTUAL_OUTPUT,
+    "expected_output": TCField.EXPECTED_OUTPUT,
+    "context": TCField.CONTEXT,
+    "retrieval_context": TCField.RETRIEVAL_CONTEXT,
+    "tools_called": TCField.TOOLS_CALLED,
+    "expected_tools": TCField.EXPECTED_TOOLS,
+    "role": TCField.TURNS,
+    "content": TCField.TURNS,
+    "scenario": TCField.SCENARIO,
+    "expected_outcome": TCField.EXPECTED_OUTCOME,
+    "chatbot_role": TCField.CHATBOT_ROLE,
+}
+
+
+def geval_requires(evaluation_params: list[str], *, multi_turn: bool) -> frozenset[TCField]:
+    """Test-case fields a custom G-Eval metric needs (conversational ones always need the turns)."""
+    fields = {GEVAL_FIELD_MAP[name] for name in evaluation_params}
+    if multi_turn:
+        fields.add(TCField.TURNS)
+    return frozenset(fields)

@@ -10,7 +10,7 @@ from typing import Literal
 
 from ai_eval.config.base import StrictModel
 from ai_eval.config.models import ApplicationBase, EvalConfig
-from ai_eval.metrics.catalog import CATALOG, AppType, MetricKind
+from ai_eval.metrics.catalog import CATALOG, AppType, MetricKind, TCField, geval_requires
 
 PlannedKind = Literal["single_turn", "multi_turn"]
 
@@ -22,6 +22,7 @@ class PlannedMetric(StrictModel):
     threshold: float
     uses_judge: bool
     custom: bool
+    requires: list[TCField]
 
 
 class ApplicationPlan(StrictModel):
@@ -39,6 +40,10 @@ class RunPlan(StrictModel):
     def get(self, app: AppType) -> ApplicationPlan | None:
         result: ApplicationPlan | None = getattr(self, app)
         return result
+
+
+def _requires(fields: frozenset[TCField], *, multi: bool) -> list[TCField]:
+    return sorted(fields | {TCField.TURNS} if multi else fields)
 
 
 def application_plan(cfg: ApplicationBase) -> ApplicationPlan:
@@ -59,6 +64,7 @@ def application_plan(cfg: ApplicationBase) -> ApplicationPlan:
                 threshold=spec.default_threshold if toggle.threshold is None else toggle.threshold,
                 uses_judge=spec.uses_judge,
                 custom=False,
+                requires=_requires(spec.requires, multi=spec.kind is MetricKind.MULTI_TURN),
             )
         )
     for custom in cfg.custom_metrics:
@@ -73,6 +79,7 @@ def application_plan(cfg: ApplicationBase) -> ApplicationPlan:
                 threshold=custom.threshold,
                 uses_judge=True,
                 custom=True,
+                requires=sorted(geval_requires(list(custom.evaluation_params), multi_turn=multi)),
             )
         )
     return ApplicationPlan(metrics=metrics)

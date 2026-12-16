@@ -11,5 +11,5 @@ redteam/generated/
 # Generated files (each has a drift check in CI instead)
 config/schema/
 redteam/catalog/
-e2e/support/config.types.ts
+e2e/support/*.types.ts
 docs/metrics-catalog.md

@@ -1421,8 +1421,8 @@
               "type": "null"
             }
           ],
-          "default": "OPENAI_API_KEY",
-          "description": "Variable holding the key.",
+          "default": null,
+          "description": "Variable holding the key. Unset = the provider's usual variable (OPENAI_API_KEY, AZURE_OPENAI_API_KEY, ANTHROPIC_API_KEY, GOOGLE_API_KEY); ollama and bedrock take none.",
           "title": "Api Key Env"
         },
         "temperature": {

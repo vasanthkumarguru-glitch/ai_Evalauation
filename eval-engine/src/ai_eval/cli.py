@@ -39,6 +39,14 @@ def _load_or_exit(config: Path | None, *, check_env: bool = False) -> LoadedConf
         raise typer.Exit(code=1) from None
 
 
+def _repo_path(path: Path) -> Path:
+    """A path argument as the user meant it: absolute, relative to the working directory if that
+    exists, else relative to the repository root (npm scripts run `ai-eval` from eval-engine/)."""
+    if path.is_absolute() or path.exists():
+        return path.resolve()
+    return find_repo_root() / path
+
+
 @app.command()
 def version() -> None:
     """Print the ai-eval version."""
@@ -177,6 +185,84 @@ def export_schema(
         raise typer.Exit(code=1)
     verb: Literal["checked", "wrote"] = "checked" if check else "wrote"
     typer.echo(f"{verb} {target}" + (f" ({len(stale)} updated)" if stale and not check else ""))
+
+
+@app.command()
+def serve(
+    config: ConfigArg = None,
+    port: Annotated[int | None, typer.Option(help="Override execution.service.port.")] = None,
+) -> None:
+    """Start the local scoring service that Playwright posts answers to (loopback only)."""
+    from ai_eval.engine import Engine  # noqa: PLC0415 - heavy imports only for this command
+    from ai_eval.judges import JudgeError  # noqa: PLC0415
+    from ai_eval.service import serve as run_service  # noqa: PLC0415
+
+    loaded = _load_or_exit(config, check_env=True)
+    engine = Engine(loaded)
+    try:
+        judge = engine.judge  # created now, so a bad judge setup fails before the first test
+    except JudgeError as exc:
+        typer.echo(f"✗ judge: {exc}", err=True)
+        raise typer.Exit(code=1) from None
+    service = loaded.config.execution.service
+    chosen_port = port or service.port
+    typer.echo(
+        f"ai-eval scoring service on http://{service.host}:{chosen_port} "
+        f"(config {loaded.path.name}, judge {judge.get_model_name() if judge else 'not needed'})"
+    )
+    run_service(engine, host=service.host, port=chosen_port)
+
+
+@app.command()
+def evaluate(
+    captures: Annotated[
+        Path, typer.Option("--captures", help="A capture directory (searched for *.jsonl) or one file.")
+    ],
+    config: ConfigArg = None,
+    application: Annotated[
+        list[str] | None, typer.Option("--app", help="Only these application types (repeatable).")
+    ] = None,
+    output: Annotated[Path, typer.Option("--output", "-o", help="Report directory.")] = Path(
+        "reports/deepeval"
+    ),
+    html: Annotated[bool, typer.Option("--html/--no-html", help="Write DeepEval's HTML report.")] = True,
+) -> None:
+    """Re-score captured answers offline; no application is called. Exit code 1 when any metric fails."""
+    from ai_eval.batch import CaptureError, capture_files, read_captures, run_batch  # noqa: PLC0415
+
+    unknown = [name for name in application or [] if name not in APP_TYPES]
+    if unknown:
+        raise typer.BadParameter(f"unknown application type(s): {', '.join(unknown)}", param_hint="--app")
+    loaded = _load_or_exit(config, check_env=True)
+    try:
+        records = read_captures(capture_files(_repo_path(captures)))
+    except CaptureError as exc:
+        typer.echo(f"✗ {exc}", err=True)
+        raise typer.Exit(code=2) from None
+    apps: list[AppType] = [name for name in APP_TYPES if name in (application or APP_TYPES)]
+    report_dir = _repo_path(output)
+    outcome = run_batch(loaded, records, output=report_dir, applications=apps, html=html)
+    passed = sum(item.response.passed for item in outcome.scored)
+    typer.echo(f"{passed}/{len(outcome.scored)} captured answers passed. Reports: {report_dir}")
+    for entry in outcome.not_scored:
+        typer.echo(f"  not scored: {entry}")
+    raise typer.Exit(code=0 if outcome.passed else 1)
+
+
+@app.command("judge-check")
+def judge_check(config: ConfigArg = None) -> None:
+    """Make one tiny call to the judge LLM so a bad key or model name fails before a full run."""
+    from ai_eval.judges import build_judge  # noqa: PLC0415
+    from ai_eval.judges import judge_check as check  # noqa: PLC0415
+
+    loaded = _load_or_exit(config)
+    judge_cfg = loaded.config.judge
+    try:
+        reply = check(build_judge(judge_cfg))
+    except Exception as exc:  # any provider error is reported the same way
+        typer.echo(f"✗ judge {judge_cfg.provider}:{judge_cfg.model}: {exc}", err=True)
+        raise typer.Exit(code=1) from None
+    typer.echo(f"✓ judge {judge_cfg.provider}:{judge_cfg.model} replied: {reply[:60]!r}")
 
 
 def _load_dotenv() -> None:

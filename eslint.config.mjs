@@ -17,7 +17,7 @@ export default defineConfig(
     'redteam/generated/',
     'eval-engine/',
     // Generated from config/schema/eval-config.schema.json by `npm run config:types`.
-    'e2e/support/config.types.ts',
+    'e2e/support/*.types.ts',
   ]),
   js.configs.recommended,
   tseslint.configs.strictTypeChecked,

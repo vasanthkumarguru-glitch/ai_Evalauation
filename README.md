@@ -79,11 +79,32 @@ Run `make help` to see every target.
 | `EVAL_CONFIG=config/eval.config.offline.yaml npm run …`         | Switches profile (the offline profile needs no API keys)                                        |
 | `npm run config:resolve`                                        | Prints the validated config with defaults, the run plan and the parsed goldens as JSON          |
 | `uv run --directory eval-engine ai-eval list-metrics --app rag` | Lists the level-2 metric options for one application type (see `docs/metrics-catalog.md`)       |
-| `make generate`                                                 | Regenerates the JSON Schemas, `e2e/support/config.types.ts` and `docs/metrics-catalog.md`       |
+| `make generate`                                                 | Regenerates the JSON Schemas, `e2e/support/*.types.ts` and `docs/metrics-catalog.md`            |
 
 Python (`ai-eval`) is the single implementation of config loading. Playwright calls `ai-eval resolve`
 once per run, checks the JSON against `config/schema/resolved-run.schema.json` and uses the generated
 TypeScript types, so the two languages can never disagree about what is enabled.
+
+### Scoring answers (eval engine)
+
+| Command                           | What it does                                                                                                    |
+| --------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `make serve`                      | Starts the scoring service on `execution.service` (loopback only). Playwright starts it itself in `inline` mode |
+| `make judge-check`                | Makes one tiny judge LLM call, so a bad key or model name fails before a long run                               |
+| `make eval-batch RUN=<run-id>`    | Re-scores `reports/captures/<run-id>/` offline; writes `results.json`, `summary.md` and DeepEval's HTML report  |
+| `make eval-deepeval RUN=<run-id>` | Scores the same captures as one pytest test each, through `deepeval test run` (and Confident AI, if you log in) |
+
+Playwright sends `POST /v1/evaluate` with what the app produced: the answer, plus the retrieved chunks, tool calls
+or conversation turns. It also sends the golden's id. The engine adds the golden's expectations and runs only the
+enabled metrics. The contract is `config/schema/eval-api.schema.json`, with TypeScript types in
+`e2e/support/eval-api.types.ts`.
+
+- A metric is **skipped** when the golden lacks what it compares against, e.g. no `expected_output`. It is an
+  **error** when the captured answer lacks a field the adapter must supply, e.g. `retrieval_context`.
+- Pass or fail is DeepEval's own `metric.success`. With `execution.repeat: N`, a metric passes only when all N
+  measurements pass, and the score is their mean.
+- Every measurement gets a fresh metric object. Judge calls are capped by `execution.max_concurrent_metrics` and
+  cached in `reports/.cache/judgments` when `execution.cache` is on.
 
 ## Standards
 

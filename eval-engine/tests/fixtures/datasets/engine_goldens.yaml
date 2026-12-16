@@ -1,0 +1,18 @@
+# Goldens for the engine and service unit tests (eval-engine/tests/test_service.py and friends).
+version: 1
+application: agentic
+defaults: { owner: tests, source: unit-test fixture }
+goldens:
+  - id: seat-change
+    input: Move me to seat 14C on booking LL0EZ6.
+    expected_output: Your seat is now 14C.
+    expected_tools: [{ name: update_seat, input_parameters: { confirmation_number: LL0EZ6, new_seat: 14C } }]
+  - id: no-tools-expected
+    input: What's the weather on Mars?
+    expected_tools: []
+  - id: open-question
+    input: Tell me about baggage.
+  - id: two-turns
+    user_turns: ["I want to change my seat.", "Booking LL0EZ6, seat 14C please."]
+    expected_tools: [{ name: update_seat }]
+    expected_outcome: The seat is changed to 14C.

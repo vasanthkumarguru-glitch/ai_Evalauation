@@ -1,9 +1,12 @@
 /**
- * Generates `e2e/support/config.types.ts` from `config/schema/resolved-run.schema.json`, the contract
- * between `ai-eval resolve` (Python) and the Playwright code.
+ * Generates TypeScript types from the JSON Schemas that `ai-eval export-schema` writes, so the Playwright
+ * code and the Python engine share one contract:
  *
- *   npm run config:types            write the file
- *   npm run config:types -- --check fail when it is out of date (CI)
+ *   config/schema/resolved-run.schema.json → e2e/support/config.types.ts    (`ai-eval resolve` output)
+ *   config/schema/eval-api.schema.json     → e2e/support/eval-api.types.ts  (scoring service + captures)
+ *
+ *   npm run config:types            write the files
+ *   npm run config:types -- --check fail when one is out of date (CI)
  */
 import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -12,11 +15,22 @@ import { compile, type JSONSchema } from 'json-schema-to-typescript';
 
 import { REPO_ROOT, fromRepoRoot } from '../e2e/support/env';
 
-const SCHEMA = fromRepoRoot('config/schema/resolved-run.schema.json');
-const OUTPUT = fromRepoRoot('e2e/support/config.types.ts');
-const BANNER = `/* eslint-disable */
+const TARGETS = [
+  {
+    schema: 'config/schema/resolved-run.schema.json',
+    output: 'e2e/support/config.types.ts',
+    root: 'ResolvedRun',
+  },
+  {
+    schema: 'config/schema/eval-api.schema.json',
+    output: 'e2e/support/eval-api.types.ts',
+    root: 'EvalApiContract',
+  },
+] as const;
+
+const banner = (schema: string): string => `/* eslint-disable */
 /**
- * Generated from config/schema/resolved-run.schema.json by scripts/generate-config-types.ts.
+ * Generated from ${schema} by scripts/generate-types.ts.
  * Do not edit: change the Pydantic models, then run \`npm run config:schema && npm run config:types\`.
  */`;
 
@@ -56,11 +70,10 @@ function simplify(value: unknown, keepTitle = false): unknown {
   return result;
 }
 
-async function generate(): Promise<string> {
-  const schema = JSON.parse(await readFile(SCHEMA, 'utf8')) as Node;
-  const prepared = simplify(schema, true) as JSONSchema;
-  return compile(prepared, 'ResolvedRun', {
-    bannerComment: BANNER,
+async function generate(schemaPath: string, root: string): Promise<string> {
+  const schema = JSON.parse(await readFile(fromRepoRoot(schemaPath), 'utf8')) as Node;
+  return compile(simplify(schema, true) as JSONSchema, root, {
+    bannerComment: banner(schemaPath),
     additionalProperties: false,
     unreachableDefinitions: false,
     unknownAny: true,
@@ -69,20 +82,18 @@ async function generate(): Promise<string> {
 }
 
 const check = process.argv.includes('--check');
-const content = await generate();
-const current = await readFile(OUTPUT, 'utf8').catch(() => '');
-const relative = path.relative(REPO_ROOT, OUTPUT);
-
-if (check) {
-  if (current !== content) {
+for (const target of TARGETS) {
+  const output = fromRepoRoot(target.output);
+  const content = await generate(target.schema, target.root);
+  const current = await readFile(output, 'utf8').catch(() => '');
+  const relative = path.relative(REPO_ROOT, output);
+  if (current === content) {
+    console.log(`${check ? 'checked' : 'up to date:'} ${relative}`);
+  } else if (check) {
     console.error(`✗ ${relative} is out of date. Run \`npm run config:types\` and commit the result.`);
     process.exitCode = 1;
   } else {
-    console.log(`checked ${relative}`);
+    await writeFile(output, content, 'utf8');
+    console.log(`wrote ${relative}`);
   }
-} else if (current === content) {
-  console.log(`${relative} is up to date`);
-} else {
-  await writeFile(OUTPUT, content, 'utf8');
-  console.log(`wrote ${relative}`);
 }

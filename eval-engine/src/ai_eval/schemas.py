@@ -7,6 +7,8 @@
                             file's `defaults`, so they are not required per golden here).
 * resolved-run.schema.json  serialization schema of `ai-eval resolve` output: generates the TypeScript
                             types and lets the TypeScript side check the contract with Ajv.
+* eval-api.schema.json      the scoring service contract (requests, responses, capture lines, health):
+                            generates `e2e/support/eval-api.types.ts`.
 """
 
 from __future__ import annotations
@@ -16,6 +18,7 @@ from pathlib import Path
 from typing import Any
 
 from ai_eval.config.models import EvalConfig
+from ai_eval.contract import EvalApiContract
 from ai_eval.datasets import Dataset
 from ai_eval.resolve import ResolvedRun
 
@@ -77,10 +80,12 @@ def build_schemas() -> dict[str, dict[str, Any]]:
     config = _allow_interpolation(EvalConfig.model_json_schema(mode="validation"))
     dataset = _relax_golden_defaults(Dataset.model_json_schema(mode="validation"))
     resolved = _strip_discriminators(ResolvedRun.model_json_schema(mode="serialization"))
+    api = _strip_discriminators(EvalApiContract.model_json_schema(mode="serialization"))
     return {
         "eval-config.schema.json": {"$schema": DRAFT, **config, "title": "AI evaluation config"},
         "dataset.schema.json": {"$schema": DRAFT, **dataset, "title": "Golden dataset"},
         "resolved-run.schema.json": {"$schema": DRAFT, **resolved, "title": "ResolvedRun"},
+        "eval-api.schema.json": {"$schema": DRAFT, **api, "title": "EvalApiContract"},
     }
 
 
