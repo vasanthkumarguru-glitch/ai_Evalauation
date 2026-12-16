@@ -83,14 +83,14 @@ applications:
           policy text and does not invent any number that is not in it.
         evaluation_params: [input, actual_output, retrieval_context]
 
-  # ── Chatbot: the same AnythingLLM workspace in chat mode, with conversation memory ────────────
+  # ── Chatbot: the same corpus in a chat-mode AnythingLLM workspace, with conversation memory ───
   chatbot:
     enabled: yes
     description: ACME Air virtual assistant holding multi-turn conversations
     target:
       adapter: anythingllm
       api_url: "${ANYTHINGLLM_URL:-http://localhost:3001}"
-      workspace: acme-air
+      workspace: acme-air-assistant # chat mode; the RAG workspace answers in query mode
       mode: chat
       api_key_env: ANYTHINGLLM_API_KEY
     interfaces: { api: yes, ui: yes }

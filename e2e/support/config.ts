@@ -23,6 +23,10 @@ export type * from './config.types';
 export type AppType = 'agentic' | 'rag' | 'chatbot';
 export const APP_TYPES: readonly AppType[] = ['agentic', 'rag', 'chatbot'];
 
+/** How Playwright reaches an application: its API, or its web UI in a browser. */
+export type Interface = 'api' | 'ui';
+export const INTERFACES: readonly Interface[] = ['api', 'ui'];
+
 /** Path of the resolved JSON. Set by the runner; set it yourself to replay a run resolved elsewhere. */
 export const RESOLVED_CONFIG_ENV = 'EVAL_RESOLVED_CONFIG';
 const RESOLVED_BY_ENV = 'EVAL_RESOLVED_CONFIG_BY';
@@ -32,10 +36,12 @@ export class EvalConfigError extends Error {
   override name = 'EvalConfigError';
 }
 
-/** Runs `ai-eval resolve` and returns the JSON file it wrote. */
-function runResolve(): string {
+/** Runs `ai-eval resolve` (for `configPath`, default $EVAL_CONFIG) and returns the JSON file it wrote. */
+function runResolve(configPath?: string): string {
   const output = path.join(mkdtempSync(path.join(os.tmpdir(), 'ai-eval-')), 'resolved-run.json');
-  const args = ['run', '--quiet', '--directory', 'eval-engine', 'ai-eval', 'resolve', '--output', output];
+  const args = ['run', '--quiet', '--directory', 'eval-engine', 'ai-eval', 'resolve'];
+  if (configPath !== undefined) args.push(fromRepoRoot(configPath));
+  args.push('--output', output);
   try {
     execFileSync('uv', args, { cwd: REPO_ROOT, stdio: ['ignore', 'pipe', 'pipe'], encoding: 'utf8' });
   } catch (error) {
@@ -58,6 +64,12 @@ function validate(data: unknown, source: string): ResolvedRun {
     );
   }
   return data;
+}
+
+/** Resolves one config file without caching or touching the environment (unit tests, tools). */
+export function resolveRun(configPath: string): ResolvedRun {
+  const file = runResolve(configPath);
+  return validate(JSON.parse(readFileSync(file, 'utf8')), file);
 }
 
 let cached: ResolvedRun | undefined;

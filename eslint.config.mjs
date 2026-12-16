@@ -64,6 +64,12 @@ export default defineConfig(
     },
   },
   {
+    // Specs are generated from the goldens, so their tags come from `testTags()` rather than literals.
+    // Playwright itself rejects a tag that does not start with "@", and a unit test covers testTags().
+    files: ['e2e/tests/**/*.ts'],
+    rules: { 'playwright/valid-test-tags': 'off' },
+  },
+  {
     files: ['**/*.mjs', '**/*.js'],
     extends: [tseslint.configs.disableTypeChecked],
   },

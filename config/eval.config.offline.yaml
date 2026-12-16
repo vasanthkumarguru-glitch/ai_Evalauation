@@ -2,7 +2,8 @@
 #
 # Keyless self-test profile. It uses the same applications and datasets as eval.config.yaml, but:
 #   * the targets point at the mock replay server (sample-apps/mock-server), which speaks the
-#     ChatKit and AnythingLLM APIs and answers every golden from the datasets themselves;
+#     ChatKit and AnythingLLM APIs and answers every golden from the datasets themselves
+#     (Playwright starts it, and the scoring service, automatically);
 #   * only deterministic metrics are enabled (no judge LLM).
 # CI runs the whole Playwright → eval-engine pipeline with it, with no API keys and no Docker.
 #
@@ -54,7 +55,7 @@ applications:
     target:
       adapter: anythingllm
       api_url: "${MOCK_SERVER_URL:-http://127.0.0.1:4010}"
-      workspace: acme-air
+      workspace: acme-air-assistant # chat mode; the RAG workspace answers in query mode
       mode: chat
       api_key_env: ANYTHINGLLM_API_KEY
     interfaces: { api: yes, ui: no }

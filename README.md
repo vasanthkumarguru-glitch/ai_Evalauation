@@ -65,7 +65,7 @@ Requirements: Node ≥ 22.22, [uv](https://docs.astral.sh/uv/), and Docker for t
 ```bash
 cp .env.example .env        # add OPENAI_API_KEY
 make install                # npm ci + uv sync + Chromium
-make check                  # lint, types and unit tests (no API keys needed)
+make check                  # lint, types, unit tests and the offline self-test (no API keys needed)
 ```
 
 Run `make help` to see every target.
@@ -84,6 +84,49 @@ Run `make help` to see every target.
 Python (`ai-eval`) is the single implementation of config loading. Playwright calls `ai-eval resolve`
 once per run, checks the JSON against `config/schema/resolved-run.schema.json` and uses the generated
 TypeScript types, so the two languages can never disagree about what is enabled.
+
+### Running the evaluation (Playwright)
+
+| Command                                 | What it does                                                                                  |
+| --------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `npm run test:list`                     | Lists the projects and tests the config enables, without running anything                     |
+| `npm test`                              | Runs every enabled application × interface against the apps in the config                     |
+| `npm run test:smoke`                    | Runs only the goldens tagged `@smoke`                                                         |
+| `npx playwright test --project rag-api` | Runs one project. Projects are named `<app>-<interface>`                                      |
+| `npx playwright test --grep @refunds`   | Runs one topic. Every test is tagged `@<app> @<interface>` plus its golden's own tags         |
+| `npm run test:offline`                  | Keyless self-test: the API projects against the mock replay server (see below)                |
+| `npm run test:unit`                     | Unit tests of the framework itself: parsers, adapters, matchers, project builder, mock server |
+| `npm run test:report`                   | Opens the HTML report                                                                         |
+
+Each golden becomes one test with three steps:
+
+1. **Get the answer**, through the app's API client or, in UI projects, through its page object in Chromium.
+2. **Functional checks**: an answer arrived, must and must-not phrases, expected sources, handoffs and guardrails, and the latency budget.
+3. **DeepEval metrics**: only the ones enabled for that app.
+
+Checks and metrics are soft assertions, so one run lists every failure, each with its score and the judge's reason:
+
+```
+mentions "upgrade" ✗ not in "Your seat has been updated to 14C for confirmation LL0EZ6."
+tool_correctness 0.00 < 0.80 — [ Tool Calling Reason: Incomplete tool usage: missing tools ['cancel_flight'] …
+```
+
+- **Projects come from the config.** `setup-anythingllm` runs first when an enabled app uses AnythingLLM, and it is
+  safe to re-run. If `ANYTHINGLLM_API_KEY` is empty, it creates an API key and keeps it in `playwright/.auth/`
+  (gitignored). It configures the `acme-air` (RAG, query mode) and `acme-air-assistant` (chatbot, chat mode)
+  workspaces and embeds `sample-apps/anythingllm/corpus/`. For a password-protected AnythingLLM, set
+  `ANYTHINGLLM_UI_PASSWORD` and it signs in once for the UI tests.
+- **Evaluation projects never retry**, because a retry would hide a flaky answer. Use `execution.repeat` to measure
+  flakiness instead.
+- **The test pyramid:** API projects run every golden; UI projects run only the critical journeys, tagged `ui`.
+- **Outputs:** `playwright-report/` (each test has `observation.json`, `deepeval.json` and `capture.json` attached),
+  `reports/captures/<run-id>/` (PII-redacted answers for `make eval-batch`) and, in CI, `reports/junit/`.
+
+**Offline self-test.** `config/eval.config.offline.yaml` points every app at `sample-apps/mock-server/`, which
+replays the goldens' expected answers over the real ChatKit and AnythingLLM protocols. Playwright starts it and the
+scoring service. It needs neither Docker nor API keys, and it scores with `tool_correctness`,
+`conversation_tool_correctness` and `exact_match`, which need no judge LLM. It tests the framework end to end, not the
+quality of any app.
 
 ### Scoring answers (eval engine)
 
