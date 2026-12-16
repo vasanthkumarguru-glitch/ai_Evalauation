@@ -5,7 +5,7 @@ description = "DeepEval-based evaluation engine: config validation, metric catal
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
-  "deepeval==4.3.6",
+  "deepeval==4.3.7",
   "fastapi>=0.165,<0.166",
   "uvicorn>=0.54,<0.55",
   "pydantic>=2.14,<3",
