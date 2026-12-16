@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json.schemastore.org/prettierrc",
+  "singleQuote": true,
+  "printWidth": 110,
+  "trailingComma": "all",
+  "overrides": [
+    {
+      "files": ["*.yaml", "*.yml"],
+      "options": { "singleQuote": false, "printWidth": 120 }
+    },
+    {
+      "files": ["*.md"],
+      "options": { "proseWrap": "preserve" }
+    }
+  ]
+}

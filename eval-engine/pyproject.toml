@@ -1,0 +1,81 @@
+[project]
+name = "ai-eval"
+version = "0.1.0"
+description = "DeepEval-based evaluation engine: config validation, metric catalog/factory, scoring service and batch evaluator."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+  "deepeval==4.3.6",
+  "fastapi>=0.165,<0.166",
+  "uvicorn>=0.54,<0.55",
+  "pydantic>=2.14,<3",
+  "pyyaml>=6.0.3,<7",
+  "typer>=0.29,<0.30",
+]
+
+[project.scripts]
+ai-eval = "ai_eval.cli:main"
+
+[dependency-groups]
+dev = [
+  "pytest>=9.2,<10",
+  "pytest-asyncio>=1.5,<2",
+  "httpx>=0.28,<0.30",
+  "ruff==0.17.6",
+  "mypy==2.4.1",
+  "types-PyYAML>=6.0.12",
+]
+
+[build-system]
+requires = ["uv_build>=0.11,<0.12"]
+build-backend = "uv_build"
+
+[tool.uv]
+# Supply-chain cooldown: only resolve releases that are at least two weeks old.
+exclude-newer = "14 days"
+
+# ── Lint / format ────────────────────────────────────────────────────────────
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = [
+  "E", "W", "F", "I", "B", "UP", "SIM", "RUF", "N", "S", "PT", "C4",
+  "PL", "PERF", "ASYNC", "T20", "TID", "RET", "PIE",
+]
+ignore = [
+  "PLR0913", # many keyword args are normal for metric constructors
+  "PLR2004", # magic values read fine in validators
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106", "PLR0915"]
+
+[tool.ruff.lint.flake8-tidy-imports]
+ban-relative-imports = "all"
+
+# ── Types ────────────────────────────────────────────────────────────────────
+[tool.mypy]
+strict = true
+python_version = "3.12"
+plugins = ["pydantic.mypy"]
+mypy_path = "src"
+files = ["src", "tests"]
+warn_unreachable = true
+
+[tool.pydantic-mypy]
+init_forbid_extra = true
+init_typed = true
+warn_required_dynamic_aliases = true
+
+# ── Tests ────────────────────────────────────────────────────────────────────
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+addopts = ["-ra", "--strict-markers", "--strict-config"]
+markers = [
+  "live: calls a real judge LLM (needs OPENAI_API_KEY); deselected unless -m live is given",
+]

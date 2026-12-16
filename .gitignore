@@ -1,0 +1,39 @@
+# ── Secrets ────────────────────────────────────────────────────────────────
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# ── Node / Playwright ──────────────────────────────────────────────────────
+node_modules/
+playwright-report/
+blob-report/
+test-results/
+playwright/.cache/
+.auth/
+
+# ── Python ─────────────────────────────────────────────────────────────────
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+
+# ── Evaluation outputs (may contain model output / harmful red-team text) ─
+reports/
+.deepeval/
+.deepeval_telemetry.txt
+redteam/generated/
+.promptfoo/
+
+# ── Editors / OS ───────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+.idea/
+*.swp
+*.log

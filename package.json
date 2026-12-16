@@ -1,0 +1,36 @@
+{
+  "name": "ai-evaluation-framework",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Config-driven AI evaluation framework: Playwright (UI + API) drives agentic apps, RAG agents and chatbots, DeepEval scores the answers, Promptfoo red-teams them.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "engines": {
+    "node": ">=22.22.0"
+  },
+  "scripts": {
+    "lint": "eslint . --max-warnings=0",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@playwright/test": "1.65.1",
+    "@types/node": "22.20.7",
+    "ajv": "8.20.0",
+    "cross-env": "10.1.0",
+    "eslint": "10.16.0",
+    "eslint-config-prettier": "10.1.9",
+    "eslint-plugin-playwright": "2.12.2",
+    "globals": "17.14.0",
+    "json-schema-to-typescript": "16.0.0",
+    "prettier": "3.10.1",
+    "tsx": "4.23.15",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.74.0",
+    "yaml": "2.9.1",
+    "zod": "4.6.7"
+  }
+}
