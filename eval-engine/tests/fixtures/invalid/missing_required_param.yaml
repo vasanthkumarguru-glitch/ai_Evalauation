@@ -1,0 +1,13 @@
+# expect: applications.agentic.metrics.topic_adherence.params.relevant_topics
+# expect: required when topic_adherence is enabled
+# expect: applications.agentic.metrics.tool_permission.params
+# expect: set at least one of: allowed_tools, denied_tools
+version: 1
+applications:
+  agentic:
+    enabled: yes
+    target: { adapter: chatkit, api_url: http://localhost:8000 }
+    dataset: datasets/agentic/airline_goldens.yaml
+    metrics:
+      topic_adherence: { enabled: yes }
+      tool_permission: { enabled: yes }

@@ -1,0 +1,14 @@
+# expect: redteam.targets.rag
+# expect: target host 'chat.example.com' is not in redteam.allowed_target_hosts
+version: 1
+applications:
+  rag:
+    enabled: no
+    target: { adapter: anythingllm, api_url: https://chat.example.com, workspace: acme-air }
+    dataset: datasets/rag/acme_air_goldens.yaml
+redteam:
+  enabled: yes
+  targets:
+    rag:
+      enabled: yes
+      plugins: { prompt-extraction: yes }

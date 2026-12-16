@@ -1,0 +1,10 @@
+# expect: applications.chatbot.metrics
+# expect: none of its metrics are
+version: 1
+applications:
+  chatbot:
+    enabled: yes
+    target: { adapter: anythingllm, api_url: http://localhost:3001, workspace: acme-air, mode: chat }
+    dataset: datasets/chatbot/acme_air_conversations.yaml
+    metrics:
+      turn_relevancy: { enabled: no }

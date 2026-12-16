@@ -1,0 +1,10 @@
+# expect: applications.rag.metrics.faithfullness
+# expect: unknown key 'faithfullness' — did you mean 'faithfulness'?
+version: 1
+applications:
+  rag:
+    enabled: yes
+    target: { adapter: anythingllm, api_url: http://localhost:3001, workspace: acme-air }
+    dataset: datasets/rag/acme_air_goldens.yaml
+    metrics:
+      faithfullness: { enabled: yes }

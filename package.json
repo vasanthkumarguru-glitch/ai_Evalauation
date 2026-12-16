@@ -13,7 +13,13 @@
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "config:validate": "uv run --directory eval-engine ai-eval validate",
+    "config:resolve": "uv run --directory eval-engine ai-eval resolve",
+    "config:schema": "uv run --directory eval-engine ai-eval export-schema",
+    "config:types": "tsx scripts/generate-config-types.ts",
+    "docs:metrics": "uv run --directory eval-engine ai-eval list-metrics --format markdown --output docs/metrics-catalog.md",
+    "check:generated": "uv run --directory eval-engine ai-eval export-schema --check && uv run --directory eval-engine ai-eval list-metrics --format markdown --output docs/metrics-catalog.md --check && tsx scripts/generate-config-types.ts --check"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

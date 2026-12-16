@@ -1,0 +1,13 @@
+# expect: applications.rag.custom_metrics[0]
+# expect: set exactly one of 'criteria' or 'evaluation_steps'
+version: 1
+applications:
+  rag:
+    enabled: yes
+    target: { adapter: anythingllm, api_url: http://localhost:3001, workspace: acme-air }
+    dataset: datasets/rag/acme_air_goldens.yaml
+    custom_metrics:
+      - name: cites_sources
+        enabled: yes
+        criteria: Cites the policy.
+        evaluation_steps: [Check the citation.]

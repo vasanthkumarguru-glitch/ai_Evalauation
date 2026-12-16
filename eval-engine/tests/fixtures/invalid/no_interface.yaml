@@ -1,0 +1,11 @@
+# expect: applications.agentic.interfaces
+# expect: enable at least one interface
+version: 1
+applications:
+  agentic:
+    enabled: yes
+    target: { adapter: chatkit, api_url: http://localhost:8000 }
+    interfaces: { api: no, ui: no }
+    dataset: datasets/agentic/airline_goldens.yaml
+    metrics:
+      tool_correctness: { enabled: yes }

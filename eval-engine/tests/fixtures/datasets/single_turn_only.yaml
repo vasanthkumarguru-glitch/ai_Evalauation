@@ -1,0 +1,8 @@
+version: 1
+application: chatbot
+goldens:
+  - id: single-question
+    owner: tests
+    source: unit-test fixture
+    input: What is the carry-on limit?
+    expected_output: One 10 kg bag.

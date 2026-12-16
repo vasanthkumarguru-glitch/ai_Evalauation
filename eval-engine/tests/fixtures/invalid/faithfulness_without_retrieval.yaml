@@ -1,0 +1,10 @@
+# expect: applications.rag.metrics.faithfulness
+# expect: faithfulness needs retrieved chunks (retrieval_context), which the 'chatkit' adapter does not capture
+version: 1
+applications:
+  rag:
+    enabled: yes
+    target: { adapter: chatkit, api_url: http://localhost:8000 }
+    dataset: datasets/rag/acme_air_goldens.yaml
+    metrics:
+      faithfulness: { enabled: yes }

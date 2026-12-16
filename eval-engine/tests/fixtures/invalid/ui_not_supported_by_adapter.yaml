@@ -1,0 +1,14 @@
+# expect: applications.rag.interfaces.ui
+# expect: the http_json adapter has no page object
+version: 1
+applications:
+  rag:
+    enabled: yes
+    target:
+      adapter: http_json
+      api_url: http://localhost:9000
+      response: { actual_output: answer, retrieval_context: "sources[*].text" }
+    interfaces: { api: yes, ui: yes }
+    dataset: datasets/rag/acme_air_goldens.yaml
+    metrics:
+      answer_relevancy: { enabled: yes }

@@ -1,0 +1,21 @@
+# A disabled application is only checked for structure (unknown keys, types): its dataset may be missing and
+# its enabled metrics may not suit its adapter. Typos are still rejected everywhere.
+version: 1
+applications:
+  agentic:
+    enabled: yes
+    target: { adapter: chatkit, api_url: http://localhost:8000 }
+    dataset: datasets/agentic/airline_goldens.yaml
+    metrics:
+      tool_correctness: { enabled: yes }
+  rag:
+    enabled: no
+    target: { adapter: chatkit, api_url: http://localhost:8000 }
+    dataset: datasets/rag/does-not-exist.yaml
+    metrics:
+      faithfulness: { enabled: yes }
+      hallucination: { enabled: yes }
+  chatbot:
+    enabled: no
+    target: { adapter: anythingllm, api_url: http://localhost:3001, workspace: acme-air, mode: chat }
+    dataset: datasets/chatbot/acme_air_conversations.yaml

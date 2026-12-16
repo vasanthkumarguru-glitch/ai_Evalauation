@@ -1,0 +1,9 @@
+# expect: is written for 'agentic', not 'rag'
+version: 1
+applications:
+  rag:
+    enabled: yes
+    target: { adapter: anythingllm, api_url: http://localhost:3001, workspace: acme-air }
+    dataset: datasets/agentic/airline_goldens.yaml
+    metrics:
+      answer_relevancy: { enabled: yes }

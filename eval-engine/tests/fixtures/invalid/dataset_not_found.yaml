@@ -1,0 +1,10 @@
+# expect: applications.rag.dataset
+# expect: dataset file not found: datasets/rag/missing.yaml
+version: 1
+applications:
+  rag:
+    enabled: yes
+    target: { adapter: anythingllm, api_url: http://localhost:3001, workspace: acme-air }
+    dataset: datasets/rag/missing.yaml
+    metrics:
+      answer_relevancy: { enabled: yes }

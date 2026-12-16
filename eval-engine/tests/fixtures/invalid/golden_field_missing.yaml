@@ -1,0 +1,10 @@
+# expect: applications.rag.metrics.hallucination
+# expect: hallucination needs 'context' in the goldens
+version: 1
+applications:
+  rag:
+    enabled: yes
+    target: { adapter: anythingllm, api_url: http://localhost:3001, workspace: acme-air }
+    dataset: datasets/rag/acme_air_goldens.yaml
+    metrics:
+      hallucination: { enabled: yes }

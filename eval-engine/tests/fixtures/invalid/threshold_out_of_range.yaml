@@ -1,0 +1,10 @@
+# expect: applications.rag.metrics.answer_relevancy.threshold
+# expect: less than or equal to 1
+version: 1
+applications:
+  rag:
+    enabled: yes
+    target: { adapter: anythingllm, api_url: http://localhost:3001, workspace: acme-air }
+    dataset: datasets/rag/acme_air_goldens.yaml
+    metrics:
+      answer_relevancy: { enabled: yes, threshold: 1.5 }

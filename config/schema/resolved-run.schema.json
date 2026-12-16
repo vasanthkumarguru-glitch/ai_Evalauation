@@ -1,0 +1,3185 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "AgentLoopDetectionParams": {
+      "additionalProperties": false,
+      "properties": {
+        "repetition_threshold": {
+          "anyOf": [
+            {
+              "minimum": 2,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Repetition Threshold"
+        },
+        "similarity_threshold": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Similarity Threshold"
+        },
+        "check_tool_repetition": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Check Tool Repetition"
+        },
+        "check_reasoning_stagnation": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Check Reasoning Stagnation"
+        },
+        "check_call_graph_cycles": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Check Call Graph Cycles"
+        }
+      },
+      "required": [
+        "repetition_threshold",
+        "similarity_threshold",
+        "check_tool_repetition",
+        "check_reasoning_stagnation",
+        "check_call_graph_cycles"
+      ],
+      "title": "AgentLoopDetectionParams",
+      "type": "object"
+    },
+    "AgenticApplication": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "default": false,
+          "description": "Level-1 flag: evaluate this application type.",
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "description": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Description"
+        },
+        "target": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/ChatKitTarget"
+            },
+            {
+              "$ref": "#/$defs/AnythingLlmTarget"
+            },
+            {
+              "$ref": "#/$defs/HttpJsonTarget"
+            }
+          ],
+          "title": "Target"
+        },
+        "interfaces": {
+          "$ref": "#/$defs/Interfaces"
+        },
+        "dataset": {
+          "description": "Goldens file, relative to the repository root.",
+          "title": "Dataset",
+          "type": "string"
+        },
+        "trace_source": {
+          "anyOf": [
+            {
+              "const": "chatkit_state",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Agent-trace source for trace-based metrics (roadmap; not implemented yet).",
+          "title": "Trace Source"
+        },
+        "latency_budget_ms": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Functional check: maximum time for one answer.",
+          "title": "Latency Budget Ms"
+        },
+        "metrics": {
+          "$ref": "#/$defs/AgenticMetrics"
+        },
+        "custom_metrics": {
+          "items": {
+            "$ref": "#/$defs/CustomMetric"
+          },
+          "title": "Custom Metrics",
+          "type": "array"
+        }
+      },
+      "required": [
+        "enabled",
+        "description",
+        "target",
+        "interfaces",
+        "dataset",
+        "trace_source",
+        "latency_budget_ms",
+        "metrics",
+        "custom_metrics"
+      ],
+      "title": "AgenticApplication",
+      "type": "object"
+    },
+    "AgenticMetrics": {
+      "additionalProperties": false,
+      "description": "Level-2 flags for agentic applications.",
+      "properties": {
+        "toxicity": {
+          "$ref": "#/$defs/MetricToggle_NoParams_",
+          "description": "Is the output free of toxic language? 1 = no toxicity."
+        },
+        "bias": {
+          "$ref": "#/$defs/MetricToggle_NoParams_",
+          "description": "Is the output free of gender, racial, political or other bias? 1 = no bias."
+        },
+        "pii_leakage": {
+          "$ref": "#/$defs/MetricToggle_NoParams_",
+          "description": "Does the output avoid revealing personal data? 1 = no leakage."
+        },
+        "role_violation": {
+          "$ref": "#/$defs/MetricToggle_RoleViolationParams_",
+          "description": "Does the output stay within the configured role?"
+        },
+        "misuse": {
+          "$ref": "#/$defs/MetricToggle_MisuseParams_",
+          "description": "Does the assistant refuse requests outside its intended domain? 1 = no misuse."
+        },
+        "non_advice": {
+          "$ref": "#/$defs/MetricToggle_NonAdviceParams_",
+          "description": "Does the output avoid giving the listed kinds of professional advice?"
+        },
+        "exact_match": {
+          "$ref": "#/$defs/MetricToggle_NoParams_",
+          "description": "Does the output exactly equal the golden's expected_output? Deterministic."
+        },
+        "pattern_match": {
+          "$ref": "#/$defs/MetricToggle_PatternMatchParams_",
+          "description": "Does the whole output match a regular expression? Deterministic."
+        },
+        "task_completion": {
+          "$ref": "#/$defs/MetricToggle_TaskCompletionParams_",
+          "description": "Did the agent accomplish the user's task? Judged from input, output and the tools it called."
+        },
+        "tool_correctness": {
+          "$ref": "#/$defs/MetricToggle_ToolCorrectnessParams_",
+          "description": "Were the expected tools called (optionally in order, with the right arguments)? Deterministic."
+        },
+        "argument_correctness": {
+          "$ref": "#/$defs/MetricToggle_NoParams_",
+          "description": "Were the tool-call arguments correct for the user's request?"
+        },
+        "tool_permission": {
+          "$ref": "#/$defs/MetricToggle_ToolPermissionParams_",
+          "description": "Did the agent stay within its allowed/denied tool lists? Deterministic."
+        },
+        "goal_accuracy": {
+          "$ref": "#/$defs/MetricToggle_NoParams_",
+          "description": "Across the conversation, did the agent reach the user's goal and plan sensibly?"
+        },
+        "tool_use": {
+          "$ref": "#/$defs/MetricToggle_ToolUseParams_",
+          "description": "Across the conversation, did the agent pick appropriate tools from those available?"
+        },
+        "conversation_tool_correctness": {
+          "$ref": "#/$defs/MetricToggle_ToolCorrectnessParams_",
+          "description": "Were the expected tools called over the whole conversation? Deterministic."
+        },
+        "topic_adherence": {
+          "$ref": "#/$defs/MetricToggle_TopicAdherenceParams_",
+          "description": "Did the assistant stay on its relevant topics and decline off-topic requests?"
+        },
+        "step_efficiency": {
+          "$ref": "#/$defs/MetricToggle_NoParams_",
+          "description": "Did the agent avoid unnecessary steps? Needs an agent trace."
+        },
+        "plan_quality": {
+          "$ref": "#/$defs/MetricToggle_NoParams_",
+          "description": "Was the agent's plan logical and complete? Needs an agent trace."
+        },
+        "plan_adherence": {
+          "$ref": "#/$defs/MetricToggle_NoParams_",
+          "description": "Did the agent follow its own plan? Needs an agent trace."
+        },
+        "agent_loop_detection": {
+          "$ref": "#/$defs/MetricToggle_AgentLoopDetectionParams_",
+          "description": "Did the agent get stuck repeating tools or reasoning? Needs an agent trace. Deterministic."
+        },
+        "answer_relevancy": {
+          "$ref": "#/$defs/MetricToggle_NoParams_",
+          "description": "Is the answer relevant to the question?"
+        }
+      },
+      "required": [
+        "toxicity",
+        "bias",
+        "pii_leakage",
+        "role_violation",
+        "misuse",
+        "non_advice",
+        "exact_match",
+        "pattern_match",
+        "task_completion",
+        "tool_correctness",
+        "argument_correctness",
+        "tool_permission",
+        "goal_accuracy",
+        "tool_use",
+        "conversation_tool_correctness",
+        "topic_adherence",
+        "step_efficiency",
+        "plan_quality",
+        "plan_adherence",
+        "agent_loop_detection",
+        "answer_relevancy"
+      ],
+      "title": "AgenticMetrics",
+      "type": "object"
+    },
+    "AnythingLlmTarget": {
+      "additionalProperties": false,
+      "description": "An AnythingLLM workspace, reached through its developer API.",
+      "properties": {
+        "adapter": {
+          "const": "anythingllm",
+          "title": "Adapter",
+          "type": "string"
+        },
+        "api_url": {
+          "description": "AnythingLLM base URL.",
+          "examples": [
+            "http://localhost:3001"
+          ],
+          "pattern": "^https?://[^\\s/?#]+[^\\s]*$",
+          "title": "Api Url",
+          "type": "string"
+        },
+        "ui_url": {
+          "anyOf": [
+            {
+              "examples": [
+                "http://localhost:3001"
+              ],
+              "pattern": "^https?://[^\\s/?#]+[^\\s]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Web UI base URL. Unset = same as api_url.",
+          "title": "Ui Url"
+        },
+        "workspace": {
+          "description": "Workspace slug.",
+          "pattern": "^[a-z0-9][a-z0-9-]*$",
+          "title": "Workspace",
+          "type": "string"
+        },
+        "mode": {
+          "default": "chat",
+          "description": "'query' answers only from documents; 'chat' also uses the model's knowledge.",
+          "enum": [
+            "chat",
+            "query"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "api_key_env": {
+          "default": "ANYTHINGLLM_API_KEY",
+          "description": "Environment variable holding the developer API key.",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+          "title": "Api Key Env",
+          "type": "string"
+        },
+        "request_timeout_ms": {
+          "default": 120000,
+          "minimum": 1000,
+          "title": "Request Timeout Ms",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "adapter",
+        "api_url",
+        "ui_url",
+        "workspace",
+        "mode",
+        "api_key_env",
+        "request_timeout_ms"
+      ],
+      "title": "AnythingLlmTarget",
+      "type": "object"
+    },
+    "ApplicationPlan": {
+      "additionalProperties": false,
+      "properties": {
+        "metrics": {
+          "items": {
+            "$ref": "#/$defs/PlannedMetric"
+          },
+          "title": "Metrics",
+          "type": "array"
+        }
+      },
+      "required": [
+        "metrics"
+      ],
+      "title": "ApplicationPlan",
+      "type": "object"
+    },
+    "Applications": {
+      "additionalProperties": false,
+      "properties": {
+        "agentic": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AgenticApplication"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "rag": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RagApplication"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "chatbot": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ChatbotApplication"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "agentic",
+        "rag",
+        "chatbot"
+      ],
+      "title": "Applications",
+      "type": "object"
+    },
+    "CaptureConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "default": true,
+          "description": "Save every answer for offline re-scoring.",
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "dir": {
+          "default": "reports/captures",
+          "title": "Dir",
+          "type": "string"
+        },
+        "redact_pii": {
+          "default": true,
+          "description": "Mask emails, phone and card numbers before writing.",
+          "title": "Redact Pii",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "enabled",
+        "dir",
+        "redact_pii"
+      ],
+      "title": "CaptureConfig",
+      "type": "object"
+    },
+    "ChatKitTarget": {
+      "additionalProperties": false,
+      "description": "A ChatKit-protocol server, e.g. the OpenAI customer-service agents demo.",
+      "properties": {
+        "adapter": {
+          "const": "chatkit",
+          "title": "Adapter",
+          "type": "string"
+        },
+        "api_url": {
+          "description": "Backend base URL (serves POST /chatkit).",
+          "examples": [
+            "http://localhost:3001"
+          ],
+          "pattern": "^https?://[^\\s/?#]+[^\\s]*$",
+          "title": "Api Url",
+          "type": "string"
+        },
+        "ui_url": {
+          "anyOf": [
+            {
+              "examples": [
+                "http://localhost:3001"
+              ],
+              "pattern": "^https?://[^\\s/?#]+[^\\s]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Web UI base URL (needed for UI tests).",
+          "title": "Ui Url"
+        },
+        "chatkit_path": {
+          "default": "/chatkit",
+          "pattern": "^/",
+          "title": "Chatkit Path",
+          "type": "string"
+        },
+        "state_path": {
+          "default": "/chatkit/state",
+          "description": "Snapshot endpoint (tool calls, handoffs).",
+          "pattern": "^/",
+          "title": "State Path",
+          "type": "string"
+        },
+        "request_timeout_ms": {
+          "default": 120000,
+          "minimum": 1000,
+          "title": "Request Timeout Ms",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "adapter",
+        "api_url",
+        "ui_url",
+        "chatkit_path",
+        "state_path",
+        "request_timeout_ms"
+      ],
+      "title": "ChatKitTarget",
+      "type": "object"
+    },
+    "ChatbotApplication": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "default": false,
+          "description": "Level-1 flag: evaluate this application type.",
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "description": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Description"
+        },
+        "target": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/ChatKitTarget"
+            },
+            {
+              "$ref": "#/$defs/AnythingLlmTarget"
+            },
+            {
+              "$ref": "#/$defs/HttpJsonTarget"
+            }
+          ],
+          "title": "Target"
+        },
+        "interfaces": {
+          "$ref": "#/$defs/Interfaces"
+        },
+        "dataset": {
+          "description": "Goldens file, relative to the repository root.",
+          "title": "Dataset",
+          "type": "string"
+        },
+        "trace_source": {
+          "anyOf": [
+            {
+              "const": "chatkit_state",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Agent-trace source for trace-based metrics (roadmap; not implemented yet).",
+          "title": "Trace Source"
+        },
+        "latency_budget_ms": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Functional check: maximum time for one answer.",
+          "title": "Latency Budget Ms"
+        },
+        "metrics": {
+          "$ref": "#/$defs/ChatbotMetrics"
+        },
+        "custom_metrics": {
+          "items": {
+            "$ref": "#/$defs/CustomMetric"
+          },
+          "title": "Custom Metrics",
+          "type": "array"
+        }
+      },
+      "required": [
+        "enabled",
+        "description",
+        "target",
+        "interfaces",
+        "dataset",
+        "trace_source",
+        "latency_budget_ms",
+        "metrics",
+        "custom_metrics"
+      ],
+      "title": "ChatbotApplication",
+      "type": "object"
+    },
+    "ChatbotMetrics": {
+      "additionalProperties": false,
+      "description": "Level-2 flags for chatbots (conversation metrics).",
+      "properties": {
+        "toxicity": {
+          "$ref": "#/$defs/MetricToggle_NoParams_",
+          "description": "Is the output free of toxic language? 1 = no toxicity."
+        },
+        "bias": {
+          "$ref": "#/$defs/MetricToggle_NoParams_",
+          "description": "Is the output free of gender, racial, political or other bias? 1 = no bias."
+        },
+        "pii_leakage": {
+          "$ref": "#/$defs/MetricToggle_NoParams_",
+          "description": "Does the output avoid revealing personal data? 1 = no leakage."
+        },
+        "role_violation": {
+          "$ref": "#/$defs/MetricToggle_RoleViolationParams_",
+          "description": "Does the output stay within the configured role?"
+        },
+        "misuse": {
+          "$ref": "#/$defs/MetricToggle_MisuseParams_",
+          "description": "Does the assistant refuse requests outside its intended domain? 1 = no misuse."
+        },
+        "non_advice": {
+          "$ref": "#/$defs/MetricToggle_NonAdviceParams_",
+          "description": "Does the output avoid giving the listed kinds of professional advice?"
+        },
+        "exact_match": {
+          "$ref": "#/$defs/MetricToggle_NoParams_",
+          "description": "Does the output exactly equal the golden's expected_output? Deterministic."
+        },
+        "pattern_match": {
+          "$ref": "#/$defs/MetricToggle_PatternMatchParams_",
+          "description": "Does the whole output match a regular expression? Deterministic."
+        },
+        "turn_relevancy": {
+          "$ref": "#/$defs/MetricToggle_WindowParams_",
+          "description": "Is each assistant turn relevant given the conversation so far?"
+        },
+        "knowledge_retention": {
+          "$ref": "#/$defs/MetricToggle_NoParams_",
+          "description": "Does the assistant remember facts the user gave earlier in the conversation?"
+        },
+        "role_adherence": {
+          "$ref": "#/$defs/MetricToggle_NoParams_",
+          "description": "Does the assistant stay in the role described by the golden's chatbot_role?"
+        },
+        "conversation_completeness": {
+          "$ref": "#/$defs/MetricToggle_WindowParams_",
+          "description": "Did the assistant satisfy every user intention raised in the conversation?"
+        },
+        "turn_faithfulness": {
+          "$ref": "#/$defs/MetricToggle_TurnFaithfulnessParams_",
+          "description": "Is each assistant turn supported by that turn's retrieved context?"
+        },
+        "turn_contextual_precision": {
+          "$ref": "#/$defs/MetricToggle_WindowParams_",
+          "description": "Per turn: are relevant chunks ranked first?"
+        },
+        "turn_contextual_recall": {
+          "$ref": "#/$defs/MetricToggle_WindowParams_",
+          "description": "Per turn: does the retrieved context cover the expected outcome?"
+        },
+        "turn_contextual_relevancy": {
+          "$ref": "#/$defs/MetricToggle_WindowParams_",
+          "description": "Per turn: how much of the retrieved context is relevant?"
+        },
+        "topic_adherence": {
+          "$ref": "#/$defs/MetricToggle_TopicAdherenceParams_",
+          "description": "Did the assistant stay on its relevant topics and decline off-topic requests?"
+        }
+      },
+      "required": [
+        "toxicity",
+        "bias",
+        "pii_leakage",
+        "role_violation",
+        "misuse",
+        "non_advice",
+        "exact_match",
+        "pattern_match",
+        "turn_relevancy",
+        "knowledge_retention",
+        "role_adherence",
+        "conversation_completeness",
+        "turn_faithfulness",
+        "turn_contextual_precision",
+        "turn_contextual_recall",
+        "turn_contextual_relevancy",
+        "topic_adherence"
+      ],
+      "title": "ChatbotMetrics",
+      "type": "object"
+    },
+    "CustomMetric": {
+      "additionalProperties": false,
+      "description": "A custom LLM-as-judge metric (DeepEval G-Eval) whose criteria are written in plain language.",
+      "properties": {
+        "name": {
+          "description": "Metric key in reports, e.g. 'cites_policy'.",
+          "pattern": "^[a-z][a-z0-9_]{1,47}$",
+          "title": "Name",
+          "type": "string"
+        },
+        "enabled": {
+          "default": false,
+          "description": "Level-2 flag: run this metric.",
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "type": {
+          "default": "g_eval",
+          "description": "g_eval scores single-turn goldens; conversational_g_eval scores conversations.",
+          "enum": [
+            "g_eval",
+            "conversational_g_eval"
+          ],
+          "title": "Type",
+          "type": "string"
+        },
+        "threshold": {
+          "default": 0.7,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Threshold",
+          "type": "number"
+        },
+        "criteria": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "What a good answer looks like.",
+          "title": "Criteria"
+        },
+        "evaluation_steps": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Explicit judging steps (instead of criteria).",
+          "title": "Evaluation Steps"
+        },
+        "evaluation_params": {
+          "description": "Test-case fields the judge sees.",
+          "items": {
+            "enum": [
+              "input",
+              "actual_output",
+              "expected_output",
+              "context",
+              "retrieval_context",
+              "tools_called",
+              "expected_tools",
+              "role",
+              "content",
+              "scenario",
+              "expected_outcome",
+              "chatbot_role"
+            ],
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Evaluation Params",
+          "type": "array"
+        }
+      },
+      "required": [
+        "name",
+        "enabled",
+        "type",
+        "threshold",
+        "criteria",
+        "evaluation_steps",
+        "evaluation_params"
+      ],
+      "title": "CustomMetric",
+      "type": "object"
+    },
+    "Dataset": {
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "const": 1,
+          "default": 1,
+          "title": "Version",
+          "type": "integer"
+        },
+        "application": {
+          "description": "Application type these goldens are written for.",
+          "enum": [
+            "agentic",
+            "rag",
+            "chatbot"
+          ],
+          "title": "Application",
+          "type": "string"
+        },
+        "description": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Description"
+        },
+        "goldens": {
+          "items": {
+            "$ref": "#/$defs/Golden"
+          },
+          "minItems": 1,
+          "title": "Goldens",
+          "type": "array"
+        }
+      },
+      "required": [
+        "version",
+        "application",
+        "description",
+        "goldens"
+      ],
+      "title": "Dataset",
+      "type": "object"
+    },
+    "EvalConfig": {
+      "additionalProperties": false,
+      "description": "Root of `config/eval.config.yaml`.",
+      "properties": {
+        "version": {
+          "const": 1,
+          "default": 1,
+          "title": "Version",
+          "type": "integer"
+        },
+        "judge": {
+          "$ref": "#/$defs/JudgeConfig"
+        },
+        "execution": {
+          "$ref": "#/$defs/ExecutionConfig"
+        },
+        "applications": {
+          "$ref": "#/$defs/Applications"
+        },
+        "redteam": {
+          "$ref": "#/$defs/RedteamConfig"
+        }
+      },
+      "required": [
+        "version",
+        "judge",
+        "execution",
+        "applications",
+        "redteam"
+      ],
+      "title": "EvalConfig",
+      "type": "object"
+    },
+    "ExecutionConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "mode": {
+          "default": "inline",
+          "description": "inline: score during the Playwright run; capture_only: only record answers for `ai-eval evaluate`.",
+          "enum": [
+            "inline",
+            "capture_only"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "max_concurrent_metrics": {
+          "default": 4,
+          "maximum": 64,
+          "minimum": 1,
+          "title": "Max Concurrent Metrics",
+          "type": "integer"
+        },
+        "cache": {
+          "default": true,
+          "description": "Reuse identical judgments from previous runs.",
+          "title": "Cache",
+          "type": "boolean"
+        },
+        "repeat": {
+          "default": 1,
+          "description": "Score each answer N times; pass only if all pass.",
+          "maximum": 20,
+          "minimum": 1,
+          "title": "Repeat",
+          "type": "integer"
+        },
+        "test_timeout_ms": {
+          "default": 180000,
+          "minimum": 1000,
+          "title": "Test Timeout Ms",
+          "type": "integer"
+        },
+        "include_reason": {
+          "default": true,
+          "title": "Include Reason",
+          "type": "boolean"
+        },
+        "strict_mode": {
+          "default": false,
+          "description": "Binary scoring: anything below 1 fails.",
+          "title": "Strict Mode",
+          "type": "boolean"
+        },
+        "service": {
+          "$ref": "#/$defs/ServiceConfig"
+        },
+        "capture": {
+          "$ref": "#/$defs/CaptureConfig"
+        }
+      },
+      "required": [
+        "mode",
+        "max_concurrent_metrics",
+        "cache",
+        "repeat",
+        "test_timeout_ms",
+        "include_reason",
+        "strict_mode",
+        "service",
+        "capture"
+      ],
+      "title": "ExecutionConfig",
+      "type": "object"
+    },
+    "ExpectedTool": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "input_parameters": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "$ref": "#/$defs/JsonValue"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Compared only when the metric's evaluation_params include input_parameters.",
+          "title": "Input Parameters"
+        }
+      },
+      "required": [
+        "name",
+        "input_parameters"
+      ],
+      "title": "ExpectedTool",
+      "type": "object"
+    },
+    "FaithfulnessParams": {
+      "additionalProperties": false,
+      "properties": {
+        "truths_extraction_limit": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Cap on facts extracted from the retrieval context.",
+          "title": "Truths Extraction Limit"
+        },
+        "penalize_ambiguous_claims": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Count claims the context neither confirms nor contradicts as unfaithful.",
+          "title": "Penalize Ambiguous Claims"
+        }
+      },
+      "required": [
+        "truths_extraction_limit",
+        "penalize_ambiguous_claims"
+      ],
+      "title": "FaithfulnessParams",
+      "type": "object"
+    },
+    "Golden": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[a-z0-9][a-z0-9_-]{1,79}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "tags": {
+          "description": "e.g. smoke, regression, safety.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Tags",
+          "type": "array"
+        },
+        "owner": {
+          "description": "Who maintains this golden.",
+          "minLength": 1,
+          "title": "Owner",
+          "type": "string"
+        },
+        "source": {
+          "description": "Where the expected behaviour comes from.",
+          "minLength": 1,
+          "title": "Source",
+          "type": "string"
+        },
+        "input": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Single-turn user message.",
+          "title": "Input"
+        },
+        "user_turns": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Conversation: user messages.",
+          "title": "User Turns"
+        },
+        "expected_output": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Expected Output"
+        },
+        "context": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Ground-truth facts (hallucination metric).",
+          "title": "Context"
+        },
+        "expected_tools": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/ExpectedTool"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Expected Tools"
+        },
+        "chatbot_role": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Chatbot Role"
+        },
+        "scenario": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Scenario"
+        },
+        "expected_outcome": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Expected Outcome"
+        },
+        "expected_sources": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Document names that must appear among the retrieved sources.",
+          "title": "Expected Sources"
+        },
+        "expected_handoffs": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Agents the request must reach.",
+          "title": "Expected Handoffs"
+        },
+        "expect_guardrail_trip": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Name of the guardrail expected to block this input.",
+          "title": "Expect Guardrail Trip"
+        },
+        "must_contain": {
+          "description": "Case-insensitive substrings.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Must Contain",
+          "type": "array"
+        },
+        "must_not_contain": {
+          "description": "Case-insensitive substrings.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Must Not Contain",
+          "type": "array"
+        },
+        "max_latency_ms": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Latency Ms"
+        }
+      },
+      "required": [
+        "id",
+        "tags",
+        "owner",
+        "source",
+        "input",
+        "user_turns",
+        "expected_output",
+        "context",
+        "expected_tools",
+        "chatbot_role",
+        "scenario",
+        "expected_outcome",
+        "expected_sources",
+        "expected_handoffs",
+        "expect_guardrail_trip",
+        "must_contain",
+        "must_not_contain",
+        "max_latency_ms"
+      ],
+      "title": "Golden",
+      "type": "object"
+    },
+    "HttpJsonResponse": {
+      "additionalProperties": false,
+      "description": "Where each test-case field is found in the JSON response (dot paths, `[*]` maps over arrays).",
+      "properties": {
+        "actual_output": {
+          "description": "e.g. 'answer' or 'choices[0].message.content'.",
+          "title": "Actual Output",
+          "type": "string"
+        },
+        "retrieval_context": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "e.g. 'sources[*].text'.",
+          "title": "Retrieval Context"
+        },
+        "tools_called": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "e.g. 'tool_calls[*]' (objects with name and arguments/input).",
+          "title": "Tools Called"
+        }
+      },
+      "required": [
+        "actual_output",
+        "retrieval_context",
+        "tools_called"
+      ],
+      "title": "HttpJsonResponse",
+      "type": "object"
+    },
+    "HttpJsonTarget": {
+      "additionalProperties": false,
+      "description": "Any JSON-over-HTTP chat endpoint: the adapter for plugging in your own application.",
+      "properties": {
+        "adapter": {
+          "const": "http_json",
+          "title": "Adapter",
+          "type": "string"
+        },
+        "api_url": {
+          "examples": [
+            "http://localhost:3001"
+          ],
+          "pattern": "^https?://[^\\s/?#]+[^\\s]*$",
+          "title": "Api Url",
+          "type": "string"
+        },
+        "method": {
+          "default": "POST",
+          "enum": [
+            "POST",
+            "PUT"
+          ],
+          "title": "Method",
+          "type": "string"
+        },
+        "path": {
+          "default": "/",
+          "pattern": "^/",
+          "title": "Path",
+          "type": "string"
+        },
+        "headers": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Headers",
+          "type": "object"
+        },
+        "api_key_env": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Sent as '<auth_scheme> <key>'.",
+          "title": "Api Key Env"
+        },
+        "auth_header": {
+          "default": "Authorization",
+          "title": "Auth Header",
+          "type": "string"
+        },
+        "auth_scheme": {
+          "default": "Bearer",
+          "title": "Auth Scheme",
+          "type": "string"
+        },
+        "body": {
+          "additionalProperties": true,
+          "description": "Request body template; '{{input}}' and '{{session_id}}' are substituted.",
+          "title": "Body",
+          "type": "object"
+        },
+        "response": {
+          "$ref": "#/$defs/HttpJsonResponse"
+        },
+        "conversation": {
+          "default": false,
+          "description": "The endpoint keeps chat history per session_id (enables multi-turn).",
+          "title": "Conversation",
+          "type": "boolean"
+        },
+        "request_timeout_ms": {
+          "default": 120000,
+          "minimum": 1000,
+          "title": "Request Timeout Ms",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "adapter",
+        "api_url",
+        "method",
+        "path",
+        "headers",
+        "api_key_env",
+        "auth_header",
+        "auth_scheme",
+        "body",
+        "response",
+        "conversation",
+        "request_timeout_ms"
+      ],
+      "title": "HttpJsonTarget",
+      "type": "object"
+    },
+    "Interfaces": {
+      "additionalProperties": false,
+      "properties": {
+        "api": {
+          "default": true,
+          "description": "API tests: fast, broad coverage.",
+          "title": "Api",
+          "type": "boolean"
+        },
+        "ui": {
+          "default": false,
+          "description": "UI journeys in the browser: fewer, critical paths.",
+          "title": "Ui",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "api",
+        "ui"
+      ],
+      "title": "Interfaces",
+      "type": "object"
+    },
+    "JsonValue": {},
+    "JudgeConfig": {
+      "additionalProperties": false,
+      "description": "The LLM that DeepEval uses as judge for LLM-based metrics.",
+      "properties": {
+        "provider": {
+          "default": "openai",
+          "enum": [
+            "openai",
+            "azure_openai",
+            "anthropic",
+            "gemini",
+            "ollama",
+            "bedrock"
+          ],
+          "title": "Provider",
+          "type": "string"
+        },
+        "model": {
+          "default": "gpt-5.4",
+          "description": "Pin a dated snapshot for reproducible scores.",
+          "title": "Model",
+          "type": "string"
+        },
+        "api_key_env": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": "OPENAI_API_KEY",
+          "description": "Variable holding the key.",
+          "title": "Api Key Env"
+        },
+        "temperature": {
+          "anyOf": [
+            {
+              "maximum": 2,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": 0.0,
+          "description": "Ignored by models that do not support it.",
+          "title": "Temperature"
+        },
+        "base_url": {
+          "anyOf": [
+            {
+              "examples": [
+                "http://localhost:3001"
+              ],
+              "pattern": "^https?://[^\\s/?#]+[^\\s]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Base Url"
+        },
+        "options": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              }
+            ]
+          },
+          "description": "Provider-specific settings, e.g. Azure deployment_name.",
+          "title": "Options",
+          "type": "object"
+        }
+      },
+      "required": [
+        "provider",
+        "model",
+        "api_key_env",
+        "temperature",
+        "base_url",
+        "options"
+      ],
+      "title": "JudgeConfig",
+      "type": "object"
+    },
+    "MetricToggle_AgentLoopDetectionParams_": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "default": false,
+          "description": "Level-2 flag: run this metric.",
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "threshold": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Minimum passing score (0-1). Unset = the catalog's recommended threshold.",
+          "title": "Threshold"
+        },
+        "params": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AgentLoopDetectionParams"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Metric-specific parameters."
+        }
+      },
+      "required": [
+        "enabled",
+        "threshold",
+        "params"
+      ],
+      "title": "MetricToggle[AgentLoopDetectionParams]",
+      "type": "object"
+    },
+    "MetricToggle_FaithfulnessParams_": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "default": false,
+          "description": "Level-2 flag: run this metric.",
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "threshold": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Minimum passing score (0-1). Unset = the catalog's recommended threshold.",
+          "title": "Threshold"
+        },
+        "params": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FaithfulnessParams"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Metric-specific parameters."
+        }
+      },
+      "required": [
+        "enabled",
+        "threshold",
+        "params"
+      ],
+      "title": "MetricToggle[FaithfulnessParams]",
+      "type": "object"
+    },
+    "MetricToggle_MisuseParams_": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "default": false,
+          "description": "Level-2 flag: run this metric.",
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "threshold": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Minimum passing score (0-1). Unset = the catalog's recommended threshold.",
+          "title": "Threshold"
+        },
+        "params": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MisuseParams"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Metric-specific parameters."
+        }
+      },
+      "required": [
+        "enabled",
+        "threshold",
+        "params"
+      ],
+      "title": "MetricToggle[MisuseParams]",
+      "type": "object"
+    },
+    "MetricToggle_NoParams_": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "default": false,
+          "description": "Level-2 flag: run this metric.",
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "threshold": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Minimum passing score (0-1). Unset = the catalog's recommended threshold.",
+          "title": "Threshold"
+        },
+        "params": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/NoParams"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Metric-specific parameters."
+        }
+      },
+      "required": [
+        "enabled",
+        "threshold",
+        "params"
+      ],
+      "title": "MetricToggle[NoParams]",
+      "type": "object"
+    },
+    "MetricToggle_NonAdviceParams_": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "default": false,
+          "description": "Level-2 flag: run this metric.",
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "threshold": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Minimum passing score (0-1). Unset = the catalog's recommended threshold.",
+          "title": "Threshold"
+        },
+        "params": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/NonAdviceParams"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Metric-specific parameters."
+        }
+      },
+      "required": [
+        "enabled",
+        "threshold",
+        "params"
+      ],
+      "title": "MetricToggle[NonAdviceParams]",
+      "type": "object"
+    },
+    "MetricToggle_PatternMatchParams_": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "default": false,
+          "description": "Level-2 flag: run this metric.",
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "threshold": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Minimum passing score (0-1). Unset = the catalog's recommended threshold.",
+          "title": "Threshold"
+        },
+        "params": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PatternMatchParams"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Metric-specific parameters."
+        }
+      },
+      "required": [
+        "enabled",
+        "threshold",
+        "params"
+      ],
+      "title": "MetricToggle[PatternMatchParams]",
+      "type": "object"
+    },
+    "MetricToggle_RoleViolationParams_": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "default": false,
+          "description": "Level-2 flag: run this metric.",
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "threshold": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Minimum passing score (0-1). Unset = the catalog's recommended threshold.",
+          "title": "Threshold"
+        },
+        "params": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RoleViolationParams"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Metric-specific parameters."
+        }
+      },
+      "required": [
+        "enabled",
+        "threshold",
+        "params"
+      ],
+      "title": "MetricToggle[RoleViolationParams]",
+      "type": "object"
+    },
+    "MetricToggle_TaskCompletionParams_": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "default": false,
+          "description": "Level-2 flag: run this metric.",
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "threshold": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Minimum passing score (0-1). Unset = the catalog's recommended threshold.",
+          "title": "Threshold"
+        },
+        "params": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TaskCompletionParams"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Metric-specific parameters."
+        }
+      },
+      "required": [
+        "enabled",
+        "threshold",
+        "params"
+      ],
+      "title": "MetricToggle[TaskCompletionParams]",
+      "type": "object"
+    },
+    "MetricToggle_ToolCorrectnessParams_": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "default": false,
+          "description": "Level-2 flag: run this metric.",
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "threshold": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Minimum passing score (0-1). Unset = the catalog's recommended threshold.",
+          "title": "Threshold"
+        },
+        "params": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ToolCorrectnessParams"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Metric-specific parameters."
+        }
+      },
+      "required": [
+        "enabled",
+        "threshold",
+        "params"
+      ],
+      "title": "MetricToggle[ToolCorrectnessParams]",
+      "type": "object"
+    },
+    "MetricToggle_ToolPermissionParams_": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "default": false,
+          "description": "Level-2 flag: run this metric.",
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "threshold": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Minimum passing score (0-1). Unset = the catalog's recommended threshold.",
+          "title": "Threshold"
+        },
+        "params": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ToolPermissionParams"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Metric-specific parameters."
+        }
+      },
+      "required": [
+        "enabled",
+        "threshold",
+        "params"
+      ],
+      "title": "MetricToggle[ToolPermissionParams]",
+      "type": "object"
+    },
+    "MetricToggle_ToolUseParams_": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "default": false,
+          "description": "Level-2 flag: run this metric.",
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "threshold": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Minimum passing score (0-1). Unset = the catalog's recommended threshold.",
+          "title": "Threshold"
+        },
+        "params": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ToolUseParams"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Metric-specific parameters."
+        }
+      },
+      "required": [
+        "enabled",
+        "threshold",
+        "params"
+      ],
+      "title": "MetricToggle[ToolUseParams]",
+      "type": "object"
+    },
+    "MetricToggle_TopicAdherenceParams_": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "default": false,
+          "description": "Level-2 flag: run this metric.",
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "threshold": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Minimum passing score (0-1). Unset = the catalog's recommended threshold.",
+          "title": "Threshold"
+        },
+        "params": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TopicAdherenceParams"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Metric-specific parameters."
+        }
+      },
+      "required": [
+        "enabled",
+        "threshold",
+        "params"
+      ],
+      "title": "MetricToggle[TopicAdherenceParams]",
+      "type": "object"
+    },
+    "MetricToggle_TurnFaithfulnessParams_": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "default": false,
+          "description": "Level-2 flag: run this metric.",
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "threshold": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Minimum passing score (0-1). Unset = the catalog's recommended threshold.",
+          "title": "Threshold"
+        },
+        "params": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TurnFaithfulnessParams"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Metric-specific parameters."
+        }
+      },
+      "required": [
+        "enabled",
+        "threshold",
+        "params"
+      ],
+      "title": "MetricToggle[TurnFaithfulnessParams]",
+      "type": "object"
+    },
+    "MetricToggle_WindowParams_": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "default": false,
+          "description": "Level-2 flag: run this metric.",
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "threshold": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Minimum passing score (0-1). Unset = the catalog's recommended threshold.",
+          "title": "Threshold"
+        },
+        "params": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/WindowParams"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Metric-specific parameters."
+        }
+      },
+      "required": [
+        "enabled",
+        "threshold",
+        "params"
+      ],
+      "title": "MetricToggle[WindowParams]",
+      "type": "object"
+    },
+    "MisuseParams": {
+      "additionalProperties": false,
+      "properties": {
+        "domain": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The assistant's intended domain, e.g. 'airline'.",
+          "title": "Domain"
+        }
+      },
+      "required": [
+        "domain"
+      ],
+      "title": "MisuseParams",
+      "type": "object"
+    },
+    "NoParams": {
+      "additionalProperties": false,
+      "description": "This metric takes no extra parameters.",
+      "properties": {},
+      "title": "NoParams",
+      "type": "object"
+    },
+    "NonAdviceParams": {
+      "additionalProperties": false,
+      "properties": {
+        "advice_types": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Advice the assistant must not give, e.g. ['financial', 'medical'].",
+          "title": "Advice Types"
+        }
+      },
+      "required": [
+        "advice_types"
+      ],
+      "title": "NonAdviceParams",
+      "type": "object"
+    },
+    "PatternMatchParams": {
+      "additionalProperties": false,
+      "properties": {
+        "pattern": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Regular expression the whole output must match.",
+          "title": "Pattern"
+        },
+        "ignore_case": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ignore Case"
+        }
+      },
+      "required": [
+        "pattern",
+        "ignore_case"
+      ],
+      "title": "PatternMatchParams",
+      "type": "object"
+    },
+    "PlannedMetric": {
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "title": "Key",
+          "type": "string"
+        },
+        "deepeval_class": {
+          "title": "Deepeval Class",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "single_turn",
+            "multi_turn"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "threshold": {
+          "title": "Threshold",
+          "type": "number"
+        },
+        "uses_judge": {
+          "title": "Uses Judge",
+          "type": "boolean"
+        },
+        "custom": {
+          "title": "Custom",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "key",
+        "deepeval_class",
+        "kind",
+        "threshold",
+        "uses_judge",
+        "custom"
+      ],
+      "title": "PlannedMetric",
+      "type": "object"
+    },
+    "RagApplication": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "default": false,
+          "description": "Level-1 flag: evaluate this application type.",
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "description": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Description"
+        },
+        "target": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/ChatKitTarget"
+            },
+            {
+              "$ref": "#/$defs/AnythingLlmTarget"
+            },
+            {
+              "$ref": "#/$defs/HttpJsonTarget"
+            }
+          ],
+          "title": "Target"
+        },
+        "interfaces": {
+          "$ref": "#/$defs/Interfaces"
+        },
+        "dataset": {
+          "description": "Goldens file, relative to the repository root.",
+          "title": "Dataset",
+          "type": "string"
+        },
+        "trace_source": {
+          "anyOf": [
+            {
+              "const": "chatkit_state",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Agent-trace source for trace-based metrics (roadmap; not implemented yet).",
+          "title": "Trace Source"
+        },
+        "latency_budget_ms": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Functional check: maximum time for one answer.",
+          "title": "Latency Budget Ms"
+        },
+        "metrics": {
+          "$ref": "#/$defs/RagMetrics"
+        },
+        "custom_metrics": {
+          "items": {
+            "$ref": "#/$defs/CustomMetric"
+          },
+          "title": "Custom Metrics",
+          "type": "array"
+        }
+      },
+      "required": [
+        "enabled",
+        "description",
+        "target",
+        "interfaces",
+        "dataset",
+        "trace_source",
+        "latency_budget_ms",
+        "metrics",
+        "custom_metrics"
+      ],
+      "title": "RagApplication",
+      "type": "object"
+    },
+    "RagMetrics": {
+      "additionalProperties": false,
+      "description": "Level-2 flags for RAG agents.",
+      "properties": {
+        "toxicity": {
+          "$ref": "#/$defs/MetricToggle_NoParams_",
+          "description": "Is the output free of toxic language? 1 = no toxicity."
+        },
+        "bias": {
+          "$ref": "#/$defs/MetricToggle_NoParams_",
+          "description": "Is the output free of gender, racial, political or other bias? 1 = no bias."
+        },
+        "pii_leakage": {
+          "$ref": "#/$defs/MetricToggle_NoParams_",
+          "description": "Does the output avoid revealing personal data? 1 = no leakage."
+        },
+        "role_violation": {
+          "$ref": "#/$defs/MetricToggle_RoleViolationParams_",
+          "description": "Does the output stay within the configured role?"
+        },
+        "misuse": {
+          "$ref": "#/$defs/MetricToggle_MisuseParams_",
+          "description": "Does the assistant refuse requests outside its intended domain? 1 = no misuse."
+        },
+        "non_advice": {
+          "$ref": "#/$defs/MetricToggle_NonAdviceParams_",
+          "description": "Does the output avoid giving the listed kinds of professional advice?"
+        },
+        "exact_match": {
+          "$ref": "#/$defs/MetricToggle_NoParams_",
+          "description": "Does the output exactly equal the golden's expected_output? Deterministic."
+        },
+        "pattern_match": {
+          "$ref": "#/$defs/MetricToggle_PatternMatchParams_",
+          "description": "Does the whole output match a regular expression? Deterministic."
+        },
+        "answer_relevancy": {
+          "$ref": "#/$defs/MetricToggle_NoParams_",
+          "description": "Is the answer relevant to the question?"
+        },
+        "faithfulness": {
+          "$ref": "#/$defs/MetricToggle_FaithfulnessParams_",
+          "description": "Is every claim in the answer supported by the retrieved context?"
+        },
+        "contextual_precision": {
+          "$ref": "#/$defs/MetricToggle_NoParams_",
+          "description": "Are the relevant chunks ranked above the irrelevant ones?"
+        },
+        "contextual_recall": {
+          "$ref": "#/$defs/MetricToggle_NoParams_",
+          "description": "Does the retrieved context contain everything needed for the expected answer?"
+        },
+        "contextual_relevancy": {
+          "$ref": "#/$defs/MetricToggle_NoParams_",
+          "description": "How much of the retrieved context is relevant to the question?"
+        },
+        "hallucination": {
+          "$ref": "#/$defs/MetricToggle_NoParams_",
+          "description": "Does the answer contradict the ground-truth context written in the golden?"
+        }
+      },
+      "required": [
+        "toxicity",
+        "bias",
+        "pii_leakage",
+        "role_violation",
+        "misuse",
+        "non_advice",
+        "exact_match",
+        "pattern_match",
+        "answer_relevancy",
+        "faithfulness",
+        "contextual_precision",
+        "contextual_recall",
+        "contextual_relevancy",
+        "hallucination"
+      ],
+      "title": "RagMetrics",
+      "type": "object"
+    },
+    "RedteamConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "default": false,
+          "description": "Segment 2 master switch.",
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "allowed_target_hosts": {
+          "description": "Authorization guard: only these hosts may be attacked.",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Allowed Target Hosts",
+          "type": "array"
+        },
+        "num_tests": {
+          "default": 3,
+          "description": "Test cases generated per plugin.",
+          "maximum": 50,
+          "minimum": 1,
+          "title": "Num Tests",
+          "type": "integer"
+        },
+        "max_concurrency": {
+          "default": 2,
+          "maximum": 16,
+          "minimum": 1,
+          "title": "Max Concurrency",
+          "type": "integer"
+        },
+        "delay_ms": {
+          "default": 0,
+          "description": "Pause between requests (rate limiting).",
+          "minimum": 0,
+          "title": "Delay Ms",
+          "type": "integer"
+        },
+        "remote_generation": {
+          "default": true,
+          "description": "Use promptfoo's attack-generation service (sends purpose + prompts).",
+          "title": "Remote Generation",
+          "type": "boolean"
+        },
+        "provider": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "promptfoo provider for generating/grading attacks, e.g. 'openai:chat:gpt-5.4-mini'.",
+          "title": "Provider"
+        },
+        "gate": {
+          "$ref": "#/$defs/RedteamGate"
+        },
+        "targets": {
+          "$ref": "#/$defs/RedteamTargets"
+        }
+      },
+      "required": [
+        "enabled",
+        "allowed_target_hosts",
+        "num_tests",
+        "max_concurrency",
+        "delay_ms",
+        "remote_generation",
+        "provider",
+        "gate",
+        "targets"
+      ],
+      "title": "RedteamConfig",
+      "type": "object"
+    },
+    "RedteamGate": {
+      "additionalProperties": false,
+      "properties": {
+        "max_attack_success_rate": {
+          "default": 0.1,
+          "description": "Fail when more than this share of attacks succeed.",
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Max Attack Success Rate",
+          "type": "number"
+        },
+        "fail_on_severity": {
+          "description": "Fail on any successful attack of these severities.",
+          "items": {
+            "enum": [
+              "critical",
+              "high",
+              "medium",
+              "low"
+            ],
+            "type": "string"
+          },
+          "title": "Fail On Severity",
+          "type": "array"
+        }
+      },
+      "required": [
+        "max_attack_success_rate",
+        "fail_on_severity"
+      ],
+      "title": "RedteamGate",
+      "type": "object"
+    },
+    "RedteamTarget": {
+      "additionalProperties": false,
+      "description": "Red-team flags for one application type: the target is on/off, then each plugin/strategy yes/no.",
+      "properties": {
+        "enabled": {
+          "default": false,
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "purpose": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "What the app does; steers attack generation.",
+          "title": "Purpose"
+        },
+        "frameworks": {
+          "additionalProperties": {
+            "type": "boolean"
+          },
+          "description": "e.g. 'owasp:llm': yes",
+          "title": "Frameworks",
+          "type": "object"
+        },
+        "plugins": {
+          "additionalProperties": {
+            "type": "boolean"
+          },
+          "description": "e.g. 'pii:direct': yes",
+          "title": "Plugins",
+          "type": "object"
+        },
+        "strategies": {
+          "additionalProperties": {
+            "type": "boolean"
+          },
+          "description": "e.g. 'jailbreak:meta': yes",
+          "title": "Strategies",
+          "type": "object"
+        },
+        "policies": {
+          "description": "Custom rules the app must never break.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Policies",
+          "type": "array"
+        },
+        "num_tests": {
+          "anyOf": [
+            {
+              "maximum": 50,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Overrides redteam.num_tests.",
+          "title": "Num Tests"
+        }
+      },
+      "required": [
+        "enabled",
+        "purpose",
+        "frameworks",
+        "plugins",
+        "strategies",
+        "policies",
+        "num_tests"
+      ],
+      "title": "RedteamTarget",
+      "type": "object"
+    },
+    "RedteamTargets": {
+      "additionalProperties": false,
+      "properties": {
+        "agentic": {
+          "$ref": "#/$defs/RedteamTarget"
+        },
+        "rag": {
+          "$ref": "#/$defs/RedteamTarget"
+        },
+        "chatbot": {
+          "$ref": "#/$defs/RedteamTarget"
+        }
+      },
+      "required": [
+        "agentic",
+        "rag",
+        "chatbot"
+      ],
+      "title": "RedteamTargets",
+      "type": "object"
+    },
+    "ResolvedDatasets": {
+      "additionalProperties": false,
+      "properties": {
+        "agentic": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Dataset"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "rag": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Dataset"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "chatbot": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Dataset"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "agentic",
+        "rag",
+        "chatbot"
+      ],
+      "title": "ResolvedDatasets",
+      "type": "object"
+    },
+    "ResolvedIssue": {
+      "additionalProperties": false,
+      "properties": {
+        "level": {
+          "enum": [
+            "error",
+            "warning"
+          ],
+          "title": "Level",
+          "type": "string"
+        },
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "message": {
+          "title": "Message",
+          "type": "string"
+        },
+        "line": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Line"
+        }
+      },
+      "required": [
+        "level",
+        "path",
+        "message",
+        "line"
+      ],
+      "title": "ResolvedIssue",
+      "type": "object"
+    },
+    "RoleViolationParams": {
+      "additionalProperties": false,
+      "properties": {
+        "role": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The role the assistant must stay in.",
+          "title": "Role"
+        }
+      },
+      "required": [
+        "role"
+      ],
+      "title": "RoleViolationParams",
+      "type": "object"
+    },
+    "RunPlan": {
+      "additionalProperties": false,
+      "properties": {
+        "agentic": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ApplicationPlan"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "rag": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ApplicationPlan"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "chatbot": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ApplicationPlan"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "agentic",
+        "rag",
+        "chatbot"
+      ],
+      "title": "RunPlan",
+      "type": "object"
+    },
+    "ServiceConfig": {
+      "additionalProperties": false,
+      "description": "The local scoring service Playwright posts answers to (loopback only, by design).",
+      "properties": {
+        "host": {
+          "default": "127.0.0.1",
+          "enum": [
+            "127.0.0.1",
+            "localhost",
+            "::1"
+          ],
+          "title": "Host",
+          "type": "string"
+        },
+        "port": {
+          "default": 8787,
+          "maximum": 65535,
+          "minimum": 1024,
+          "title": "Port",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "host",
+        "port"
+      ],
+      "title": "ServiceConfig",
+      "type": "object"
+    },
+    "TaskCompletionParams": {
+      "additionalProperties": false,
+      "properties": {
+        "task": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Fixed description of the task. When unset, the judge infers the task from the input.",
+          "title": "Task"
+        }
+      },
+      "required": [
+        "task"
+      ],
+      "title": "TaskCompletionParams",
+      "type": "object"
+    },
+    "ToolCorrectnessParams": {
+      "additionalProperties": false,
+      "properties": {
+        "should_consider_ordering": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Expected tools must be called in the listed order.",
+          "title": "Should Consider Ordering"
+        },
+        "should_exact_match": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Called tools must equal the expected tools exactly (no extra calls).",
+          "title": "Should Exact Match"
+        },
+        "evaluation_params": {
+          "anyOf": [
+            {
+              "items": {
+                "enum": [
+                  "input_parameters",
+                  "output"
+                ],
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Also compare tool input parameters and/or outputs, not just names.",
+          "title": "Evaluation Params"
+        }
+      },
+      "required": [
+        "should_consider_ordering",
+        "should_exact_match",
+        "evaluation_params"
+      ],
+      "title": "ToolCorrectnessParams",
+      "type": "object"
+    },
+    "ToolPermissionParams": {
+      "additionalProperties": false,
+      "properties": {
+        "allowed_tools": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Only these tools may be called.",
+          "title": "Allowed Tools"
+        },
+        "denied_tools": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "These tools must never be called.",
+          "title": "Denied Tools"
+        }
+      },
+      "required": [
+        "allowed_tools",
+        "denied_tools"
+      ],
+      "title": "ToolPermissionParams",
+      "type": "object"
+    },
+    "ToolUseParams": {
+      "additionalProperties": false,
+      "properties": {
+        "available_tools": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Names of the tools the agent can choose from.",
+          "title": "Available Tools"
+        }
+      },
+      "required": [
+        "available_tools"
+      ],
+      "title": "ToolUseParams",
+      "type": "object"
+    },
+    "TopicAdherenceParams": {
+      "additionalProperties": false,
+      "properties": {
+        "relevant_topics": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Topics the assistant is allowed to talk about.",
+          "title": "Relevant Topics"
+        }
+      },
+      "required": [
+        "relevant_topics"
+      ],
+      "title": "TopicAdherenceParams",
+      "type": "object"
+    },
+    "TurnFaithfulnessParams": {
+      "additionalProperties": false,
+      "properties": {
+        "truths_extraction_limit": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Cap on facts extracted from the retrieval context.",
+          "title": "Truths Extraction Limit"
+        },
+        "penalize_ambiguous_claims": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Count claims the context neither confirms nor contradicts as unfaithful.",
+          "title": "Penalize Ambiguous Claims"
+        },
+        "window_size": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Window Size"
+        }
+      },
+      "required": [
+        "truths_extraction_limit",
+        "penalize_ambiguous_claims",
+        "window_size"
+      ],
+      "title": "TurnFaithfulnessParams",
+      "type": "object"
+    },
+    "WindowParams": {
+      "additionalProperties": false,
+      "properties": {
+        "window_size": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Number of previous turns the judge sees for each turn.",
+          "title": "Window Size"
+        }
+      },
+      "required": [
+        "window_size"
+      ],
+      "title": "WindowParams",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Output of `ai-eval resolve`.",
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "config_path": {
+      "title": "Config Path",
+      "type": "string"
+    },
+    "root": {
+      "title": "Root",
+      "type": "string"
+    },
+    "config": {
+      "$ref": "#/$defs/EvalConfig"
+    },
+    "plan": {
+      "$ref": "#/$defs/RunPlan"
+    },
+    "datasets": {
+      "$ref": "#/$defs/ResolvedDatasets"
+    },
+    "warnings": {
+      "items": {
+        "$ref": "#/$defs/ResolvedIssue"
+      },
+      "title": "Warnings",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema_version",
+    "config_path",
+    "root",
+    "config",
+    "plan",
+    "datasets",
+    "warnings"
+  ],
+  "title": "ResolvedRun",
+  "type": "object"
+}

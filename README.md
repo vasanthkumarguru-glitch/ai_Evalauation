@@ -70,6 +70,21 @@ make check                  # lint, types and unit tests (no API keys needed)
 
 Run `make help` to see every target.
 
+### Working with the config
+
+| Command                                                         | What it does                                                                                    |
+| --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `npm run config:validate`                                       | Validates the config and the datasets of enabled apps; lists every problem with its line number |
+| `npm run config:validate -- --check-env`                        | Also requires the API-key variables to be set                                                   |
+| `EVAL_CONFIG=config/eval.config.offline.yaml npm run …`         | Switches profile (the offline profile needs no API keys)                                        |
+| `npm run config:resolve`                                        | Prints the validated config with defaults, the run plan and the parsed goldens as JSON          |
+| `uv run --directory eval-engine ai-eval list-metrics --app rag` | Lists the level-2 metric options for one application type (see `docs/metrics-catalog.md`)       |
+| `make generate`                                                 | Regenerates the JSON Schemas, `e2e/support/config.types.ts` and `docs/metrics-catalog.md`       |
+
+Python (`ai-eval`) is the single implementation of config loading. Playwright calls `ai-eval resolve`
+once per run, checks the JSON against `config/schema/resolved-run.schema.json` and uses the generated
+TypeScript types, so the two languages can never disagree about what is enabled.
+
 ## Standards
 
 - Playwright best practices are enforced with `eslint-plugin-playwright`. Examples: web-first assertions only, no fixed waits, no `networkidle`.

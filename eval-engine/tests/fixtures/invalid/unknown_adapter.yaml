@@ -1,0 +1,10 @@
+# expect: applications.rag.target
+# expect: 'chatkit', 'anythingllm', 'http_json'
+version: 1
+applications:
+  rag:
+    enabled: yes
+    target: { adapter: langserve, api_url: http://localhost:3001 }
+    dataset: datasets/rag/acme_air_goldens.yaml
+    metrics:
+      answer_relevancy: { enabled: yes }

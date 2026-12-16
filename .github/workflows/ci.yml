@@ -21,9 +21,11 @@ env:
 
 jobs:
   typescript:
-    name: TypeScript · lint, format, types
+    name: TypeScript · lint, format, types, config contract
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    env:
+      UV_LOCKED: "1" # `uv run` fails instead of silently updating eval-engine/uv.lock
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -32,10 +34,20 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+          cache-dependency-glob: eval-engine/uv.lock
       - run: npm ci
       - run: npm run lint
       - run: npm run format:check
       - run: npm run typecheck
+      - name: Generated files are current (schemas, config types, metrics catalog)
+        run: npm run check:generated
+      - name: Shipped configs are valid
+        run: |
+          npm run config:validate -- config/eval.config.yaml
+          npm run config:validate -- config/eval.config.offline.yaml
 
   python:
     name: Python · lint, types, pytest

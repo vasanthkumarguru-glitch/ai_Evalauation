@@ -5,7 +5,7 @@ SHELL := /bin/bash
 
 UV := uv run --directory eval-engine
 
-.PHONY: help install lint format typecheck test-py check clean
+.PHONY: help install lint format typecheck test-py validate generate check-generated check clean
 
 help: ## List available targets
 	@grep -hE '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
@@ -33,7 +33,18 @@ typecheck: ## Type-check TypeScript (tsc) and Python (mypy --strict)
 test-py: ## Python unit tests (pytest, no API keys needed)
 	$(UV) pytest
 
-check: lint typecheck test-py ## Everything CI's quality jobs run
+validate: ## Validate the eval config (EVAL_CONFIG=... selects a profile)
+	npm run config:validate
+
+generate: ## Regenerate JSON Schemas, TypeScript config types and docs/metrics-catalog.md
+	npm run config:schema
+	npm run config:types
+	npm run docs:metrics
+
+check-generated: ## Fail if any generated file is out of date
+	npm run check:generated
+
+check: lint typecheck test-py check-generated validate ## Everything CI's quality jobs run
 
 clean: ## Remove reports and test outputs
 	rm -rf reports playwright-report blob-report test-results redteam/generated

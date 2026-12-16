@@ -1,0 +1,11 @@
+# expect: applications.agentic.metrics.step_efficiency
+# expect: scores an agent trace
+version: 1
+applications:
+  agentic:
+    enabled: yes
+    target: { adapter: chatkit, api_url: http://localhost:8000 }
+    dataset: datasets/agentic/airline_goldens.yaml
+    metrics:
+      tool_correctness: { enabled: yes }
+      step_efficiency: { enabled: yes }

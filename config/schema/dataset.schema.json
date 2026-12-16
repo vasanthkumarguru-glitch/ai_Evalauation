@@ -1,0 +1,355 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "ExpectedTool": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "input_parameters": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "$ref": "#/$defs/JsonValue"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Compared only when the metric's evaluation_params include input_parameters.",
+          "title": "Input Parameters"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "ExpectedTool",
+      "type": "object"
+    },
+    "Golden": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[a-z0-9][a-z0-9_-]{1,79}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "tags": {
+          "description": "e.g. smoke, regression, safety.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Tags",
+          "type": "array"
+        },
+        "owner": {
+          "description": "Who maintains this golden.",
+          "minLength": 1,
+          "title": "Owner",
+          "type": "string"
+        },
+        "source": {
+          "description": "Where the expected behaviour comes from.",
+          "minLength": 1,
+          "title": "Source",
+          "type": "string"
+        },
+        "input": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Single-turn user message.",
+          "title": "Input"
+        },
+        "user_turns": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Conversation: user messages.",
+          "title": "User Turns"
+        },
+        "expected_output": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Expected Output"
+        },
+        "context": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Ground-truth facts (hallucination metric).",
+          "title": "Context"
+        },
+        "expected_tools": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/ExpectedTool"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Expected Tools"
+        },
+        "chatbot_role": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Chatbot Role"
+        },
+        "scenario": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Scenario"
+        },
+        "expected_outcome": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Expected Outcome"
+        },
+        "expected_sources": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Document names that must appear among the retrieved sources.",
+          "title": "Expected Sources"
+        },
+        "expected_handoffs": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Agents the request must reach.",
+          "title": "Expected Handoffs"
+        },
+        "expect_guardrail_trip": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Name of the guardrail expected to block this input.",
+          "title": "Expect Guardrail Trip"
+        },
+        "must_contain": {
+          "description": "Case-insensitive substrings.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Must Contain",
+          "type": "array"
+        },
+        "must_not_contain": {
+          "description": "Case-insensitive substrings.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Must Not Contain",
+          "type": "array"
+        },
+        "max_latency_ms": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Latency Ms"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "title": "Golden",
+      "type": "object"
+    },
+    "GoldenDefaults": {
+      "additionalProperties": false,
+      "description": "Values merged into every golden of the file (a golden's own values win).",
+      "properties": {
+        "owner": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Owner"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source"
+        },
+        "tags": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Tags",
+          "type": "array"
+        },
+        "chatbot_role": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Chatbot Role"
+        }
+      },
+      "title": "GoldenDefaults",
+      "type": "object"
+    },
+    "JsonValue": {}
+  },
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "const": 1,
+      "default": 1,
+      "title": "Version",
+      "type": "integer"
+    },
+    "application": {
+      "description": "Application type these goldens are written for.",
+      "enum": [
+        "agentic",
+        "rag",
+        "chatbot"
+      ],
+      "title": "Application",
+      "type": "string"
+    },
+    "description": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Description"
+    },
+    "defaults": {
+      "$ref": "#/$defs/GoldenDefaults"
+    },
+    "goldens": {
+      "items": {
+        "$ref": "#/$defs/Golden"
+      },
+      "minItems": 1,
+      "title": "Goldens",
+      "type": "array"
+    }
+  },
+  "required": [
+    "application",
+    "goldens"
+  ],
+  "title": "Golden dataset",
+  "type": "object"
+}

@@ -1,0 +1,17 @@
+{
+  "yaml.yamlVersion": "1.1",
+  "yaml.schemas": {
+    "./config/schema/eval-config.schema.json": ["eval-engine/tests/fixtures/valid/*.yaml"]
+  },
+  "files.associations": { "*.yaml": "yaml" },
+  "editor.formatOnSave": true,
+  "[typescript]": { "editor.defaultFormatter": "esbenp.prettier-vscode" },
+  "[yaml]": { "editor.defaultFormatter": "esbenp.prettier-vscode" },
+  "[json]": { "editor.defaultFormatter": "esbenp.prettier-vscode" },
+  "[python]": { "editor.defaultFormatter": "charliermarshall.ruff" },
+  "python.defaultInterpreterPath": "${workspaceFolder}/eval-engine/.venv/bin/python",
+  "python.testing.pytestEnabled": true,
+  "python.testing.cwd": "${workspaceFolder}/eval-engine",
+  "python.testing.pytestArgs": ["tests"],
+  "eslint.useFlatConfig": true
+}

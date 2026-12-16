@@ -1,0 +1,10 @@
+# expect: applications.chatbot.metrics.knowledge_retention
+# expect: scores conversation goldens, but eval-engine/tests/fixtures/datasets/single_turn_only.yaml has none
+version: 1
+applications:
+  chatbot:
+    enabled: yes
+    target: { adapter: anythingllm, api_url: http://localhost:3001, workspace: acme-air, mode: chat }
+    dataset: eval-engine/tests/fixtures/datasets/single_turn_only.yaml
+    metrics:
+      knowledge_retention: { enabled: yes }

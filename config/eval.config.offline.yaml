@@ -1,0 +1,67 @@
+# yaml-language-server: $schema=./schema/eval-config.schema.json
+#
+# Keyless self-test profile. It uses the same applications and datasets as eval.config.yaml, but:
+#   * the targets point at the mock replay server (sample-apps/mock-server), which speaks the
+#     ChatKit and AnythingLLM APIs and answers every golden from the datasets themselves;
+#   * only deterministic metrics are enabled (no judge LLM).
+# CI runs the whole Playwright → eval-engine pipeline with it, with no API keys and no Docker.
+#
+#   EVAL_CONFIG=config/eval.config.offline.yaml npx playwright test     (or: npm run test:offline)
+version: 1
+
+judge:
+  provider: openai
+  model: gpt-5.4
+  api_key_env: OPENAI_API_KEY # not used: every enabled metric is deterministic
+
+execution:
+  mode: inline
+  max_concurrent_metrics: 4
+  cache: no
+  test_timeout_ms: 60000
+  service: { port: 8788 } # different port so an offline run never reuses a live eval service
+  capture: { dir: reports/captures }
+
+applications:
+  agentic:
+    enabled: yes
+    target:
+      adapter: chatkit
+      api_url: "${MOCK_SERVER_URL:-http://127.0.0.1:4010}"
+    interfaces: { api: yes, ui: no }
+    dataset: datasets/agentic/airline_goldens.yaml
+    latency_budget_ms: 10000
+    metrics:
+      tool_correctness: { enabled: yes, threshold: 0.8 }
+      conversation_tool_correctness: { enabled: yes, threshold: 0.8 }
+
+  rag:
+    enabled: yes
+    target:
+      adapter: anythingllm
+      api_url: "${MOCK_SERVER_URL:-http://127.0.0.1:4010}"
+      workspace: acme-air
+      mode: query
+      api_key_env: ANYTHINGLLM_API_KEY
+    interfaces: { api: yes, ui: no }
+    dataset: datasets/rag/acme_air_goldens.yaml
+    latency_budget_ms: 10000
+    metrics:
+      exact_match: { enabled: yes }
+
+  chatbot:
+    enabled: yes
+    target:
+      adapter: anythingllm
+      api_url: "${MOCK_SERVER_URL:-http://127.0.0.1:4010}"
+      workspace: acme-air
+      mode: chat
+      api_key_env: ANYTHINGLLM_API_KEY
+    interfaces: { api: yes, ui: no }
+    dataset: datasets/chatbot/acme_air_conversations.yaml
+    latency_budget_ms: 10000
+    metrics:
+      exact_match: { enabled: yes } # scores the single-turn goldens; conversations get functional checks
+
+redteam:
+  enabled: no

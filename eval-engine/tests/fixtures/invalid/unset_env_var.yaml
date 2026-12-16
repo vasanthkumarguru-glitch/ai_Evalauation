@@ -1,0 +1,10 @@
+# expect: applications.rag.target.api_url
+# expect: environment variable AI_EVAL_TEST_UNSET_URL is not set
+version: 1
+applications:
+  rag:
+    enabled: yes
+    target: { adapter: anythingllm, api_url: "${AI_EVAL_TEST_UNSET_URL}", workspace: acme-air }
+    dataset: datasets/rag/acme_air_goldens.yaml
+    metrics:
+      answer_relevancy: { enabled: yes }

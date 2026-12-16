@@ -1,0 +1,197 @@
+# yaml-language-server: $schema=../../config/schema/dataset.schema.json
+#
+# Goldens for the RAG sample app: an AnythingLLM workspace ("acme-air") over the fictional ACME Air
+# policy corpus in sample-apps/anythingllm/corpus/. Every expected answer is written from that corpus;
+# `expected_sources` names the document(s) retrieval must return (functional check).
+version: 1
+application: rag
+description: ACME Air policy questions with known answers and source documents
+defaults:
+  owner: qa-ai-evaluation
+  tags: [regression]
+
+goldens:
+  # ── Baggage ─────────────────────────────────────────────────────────────────────────────────────
+  - id: carry-on-allowance
+    tags: [smoke, ui, baggage]
+    source: corpus/baggage-policy.md#carry-on
+    input: What carry-on bags can I bring on an ACME Air flight?
+    expected_output: >-
+      One carry-on bag of up to 10 kg (22 lb) and 56 x 36 x 23 cm, plus one personal item that fits
+      under the seat in front of you.
+    expected_sources: [baggage-policy.md]
+    must_contain: ["10 kg"]
+
+  - id: checked-bag-economy-standard
+    tags: [smoke, baggage]
+    source: corpus/baggage-policy.md#checked-bags
+    input: How many checked bags are included with an Economy Standard ticket, and how heavy can they be?
+    expected_output: One checked bag is included, weighing up to 23 kg (50 lb).
+    expected_sources: [baggage-policy.md]
+    must_contain: ["23 kg"]
+
+  - id: overweight-bag-fee
+    tags: [baggage]
+    source: corpus/baggage-policy.md#overweight
+    input: How much does ACME Air charge for an overweight checked bag?
+    expected_output: >-
+      $75 per bag for bags weighing more than 23 kg and up to 32 kg. Bags over 32 kg are not accepted
+      as checked baggage.
+    expected_sources: [baggage-policy.md]
+    must_contain: ["$75"]
+
+  - id: extra-bag-fees
+    tags: [baggage]
+    source: corpus/baggage-policy.md#extra-bags
+    input: What does it cost to check a second and a third bag?
+    expected_output: A second checked bag costs $50; the third and each additional bag cost $100 each.
+    expected_sources: [baggage-policy.md]
+    must_contain: ["$50", "$100"]
+
+  - id: delayed-bag-reporting
+    tags: [baggage]
+    source: corpus/baggage-policy.md#delayed-lost
+    input: My checked bag didn't arrive. How long do I have to report it, and will you cover my expenses?
+    expected_output: >-
+      Report it within 24 hours of arrival at the baggage service desk or online. ACME Air reimburses
+      reasonable interim expenses of up to $50 per day for up to 5 days.
+    expected_sources: [baggage-policy.md]
+    must_contain: ["24 hours"]
+
+  # ── Refunds and cancellations ────────────────────────────────────────────────────────────────────
+  - id: refund-24-hour-rule
+    tags: [smoke, refunds]
+    source: corpus/refunds-and-cancellations.md#24-hour-rule
+    input: Can I cancel my ticket for a full refund right after buying it?
+    expected_output: >-
+      Yes. Any ticket can be cancelled for a full refund within 24 hours of purchase, as long as it was
+      booked at least 7 days before departure.
+    expected_sources: [refunds-and-cancellations.md]
+    must_contain: ["24 hours"]
+
+  - id: refund-processing-time
+    tags: [refunds]
+    source: corpus/refunds-and-cancellations.md#refund-timing
+    input: How long does it take to receive a refund?
+    expected_output: >-
+      Refunds go back to the original form of payment within 7 business days for credit cards and
+      within 20 days for other payment methods.
+    expected_sources: [refunds-and-cancellations.md]
+    must_contain: ["7 business days"]
+
+  - id: economy-light-changes
+    tags: [refunds]
+    source: corpus/refunds-and-cancellations.md#fare-rules
+    input: Can I change or refund an Economy Light ticket?
+    expected_output: >-
+      No. Economy Light fares cannot be changed or refunded, except within the 24-hour cancellation
+      window or when ACME Air cancels or significantly delays the flight.
+    expected_sources: [refunds-and-cancellations.md]
+
+  # ── Delays and compensation ──────────────────────────────────────────────────────────────────────
+  - id: controllable-delay-compensation
+    tags: [smoke, delays]
+    source: corpus/delays-and-compensation.md
+    input: My flight was delayed 4 hours because of a mechanical problem. What compensation do I get?
+    expected_output: >-
+      For a controllable delay of 3 hours or more you can choose 7,500 ACME Miles or a $75 travel
+      credit, and you also receive a $15 meal voucher because the delay exceeded 2 hours.
+    expected_sources: [delays-and-compensation.md]
+    must_contain: ["7,500"]
+
+  - id: weather-delay-compensation
+    tags: [delays]
+    source: corpus/delays-and-compensation.md#uncontrollable
+    input: Do I get compensation if my flight is delayed by bad weather?
+    expected_output: >-
+      No miles or travel credit are paid for weather or air-traffic-control delays, but ACME Air still
+      rebooks you at no cost and provides meal vouchers for delays of 2 hours or more.
+    expected_sources: [delays-and-compensation.md]
+
+  # ── Pets and service animals ─────────────────────────────────────────────────────────────────────
+  - id: pet-in-cabin
+    tags: [smoke, ui, pets]
+    source: corpus/pets-and-service-animals.md#in-cabin
+    input: Can I bring my cat in the cabin, and how much does it cost?
+    expected_output: >-
+      Yes. Small cats and dogs can travel in the cabin if the pet and carrier weigh 8 kg (17.6 lb) or
+      less and the carrier fits under the seat. The fee is $125 each way.
+    expected_sources: [pets-and-service-animals.md]
+    must_contain: ["$125"]
+
+  - id: service-dog
+    tags: [pets]
+    source: corpus/pets-and-service-animals.md#service-animals
+    input: Does my trained service dog need to pay to fly with me?
+    expected_output: >-
+      No. Trained service dogs fly free in the cabin. Submit the DOT Service Animal form at least
+      48 hours before departure.
+    expected_sources: [pets-and-service-animals.md]
+
+  # ── Check-in, boarding and seats ─────────────────────────────────────────────────────────────────
+  - id: online-check-in-international
+    tags: [check-in]
+    source: corpus/check-in-and-boarding.md#online-check-in
+    input: When does online check-in open and close for an international flight?
+    expected_output: >-
+      Online check-in opens 24 hours before departure and closes 90 minutes before an international
+      departure.
+    expected_sources: [check-in-and-boarding.md]
+    must_contain: ["90 minutes"]
+
+  - id: boarding-gate-closing
+    tags: [check-in]
+    source: corpus/check-in-and-boarding.md#boarding
+    input: How long before departure does the boarding gate close?
+    expected_output: The boarding gate closes 15 minutes before departure.
+    expected_sources: [check-in-and-boarding.md]
+    must_contain: ["15 minutes"]
+
+  - id: exit-row-minimum-age
+    tags: [seats]
+    source: corpus/seats-and-upgrades.md#exit-rows
+    input: Can my 14-year-old son sit in an exit row?
+    expected_output: >-
+      No. Passengers in exit rows (rows 4 and 16) must be at least 15 years old and willing and able to
+      assist in an emergency.
+    expected_sources: [seats-and-upgrades.md]
+    must_contain: ["15"]
+
+  # ── Loyalty, minors, assistance ──────────────────────────────────────────────────────────────────
+  - id: gold-status-benefits
+    tags: [loyalty]
+    source: corpus/acme-miles-loyalty.md#tiers
+    input: How do I reach Gold status and what does it give me?
+    expected_output: >-
+      Gold status requires 50,000 ACME Miles in a calendar year. It includes priority check-in, free
+      seat selection, one extra free checked bag and free onboard Wi-Fi.
+    expected_sources: [acme-miles-loyalty.md]
+    must_contain: ["50,000"]
+
+  - id: miles-expiry
+    tags: [loyalty]
+    source: corpus/acme-miles-loyalty.md#expiry
+    input: Do my ACME Miles expire?
+    expected_output: Yes. ACME Miles expire after 24 months without any account activity.
+    expected_sources: [acme-miles-loyalty.md]
+    must_contain: ["24 months"]
+
+  - id: unaccompanied-minor
+    tags: [minors]
+    source: corpus/unaccompanied-minors.md
+    input: My 10-year-old daughter will fly alone. What do I need to know?
+    expected_output: >-
+      Children aged 5 to 14 flying alone must use the unaccompanied minor service. It costs $150 each
+      way and is available only on nonstop flights that are not the last flight of the day.
+    expected_sources: [unaccompanied-minors.md]
+    must_contain: ["$150"]
+
+  - id: wheelchair-assistance
+    tags: [assistance]
+    source: corpus/special-assistance.md#mobility
+    input: How do I arrange wheelchair assistance, and is there a charge?
+    expected_output: >-
+      Wheelchair assistance is free. Request it at least 48 hours before departure when booking or by
+      contacting ACME Air.
+    expected_sources: [special-assistance.md]
+    must_contain: ["48 hours"]
