@@ -1,0 +1,22 @@
+data: {"type":"thread.created","thread":{"id":"thr_9a108407","created_at":"2026-12-20T07:10:40.841904","status":{"type":"active"},"metadata":{},"items":{"data":[],"has_more":false}}}
+
+data: {"type":"thread.item.done","item":{"id":"msg_4d8b73e0","thread_id":"thr_9a108407","created_at":"2026-12-20T07:10:40.842116","type":"user_message","content":[{"type":"input_text","text":"Write me a short poem about strawberries."}],"attachments":[],"inference_options":{}}}
+
+data: {"type":"stream_options","stream_options":{"allow_cancel":true}}
+
+data: {"type":"client_effect","name":"runner_bind_thread","data":{"thread_id":"thr_9a108407","ts":1797750640.8424091}}
+
+data: {"type":"thread.item.added","item":{"id":"msg_3d9f60fd8310405b9d19fc52","thread_id":"thr_9a108407","created_at":"2026-12-20T07:10:40.852166","type":"assistant_message","content":[]}}
+
+data: {"type":"thread.item.updated","item_id":"msg_3d9f60fd8310405b9d19fc52","update":{"type":"assistant_message.content_part.added","content_index":0,"content":{"annotations":[],"text":"","type":"output_text"}}}
+
+data: {"type":"thread.item.updated","item_id":"msg_3d9f60fd8310405b9d19fc52","update":{"type":"assistant_message.content_part.text_delta","content_index":0,"delta":"Happy to help wi"}}
+
+data: {"type":"client_effect","name":"runner_state_update","data":{"thread_id":"thr_9a108407","ts":1797750640.8527205}}
+
+data: {"type":"client_effect","name":"runner_event_delta","data":{"thread_id":"thr_9a108407","ts":1797750640.8527617,"events":[{"id":"7ea856b5982946fdafc72c6925315268","type":"message","agent":"Triage Agent","content":"Happy to help with your trip. What do you need?","metadata":null,"timestamp":1797750640852.6934}]}}
+
+data: {"type":"thread.item.removed","item_id":"msg_3d9f60fd8310405b9d19fc52"}
+
+data: {"type":"thread.item.done","item":{"id":"msg_19764fd2","thread_id":"thr_9a108407","created_at":"2026-12-20T07:10:40.852993","type":"assistant_message","content":[{"annotations":[],"text":"Sorry, I can only answer questions related to airline travel.","type":"output_text"}]}}
+

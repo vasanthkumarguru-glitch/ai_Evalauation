@@ -127,13 +127,14 @@ test.describe('ChatKit replay with the real client', () => {
     mockUrl,
   }) => {
     const session = await new ChatKitClient(api, chatKitTarget(mockUrl)).newSession();
-    const exchange = await session.send('Please move me to seat 14C. My confirmation number is LL0EZ6.');
-    expect(exchange.output).toBe('Your seat has been updated to 14C for confirmation LL0EZ6.');
+    const exchange = await session.send('Please move me to seat 21C. My confirmation number is IR-D204.');
+    expect(exchange.output).toBe('Your seat has been updated to 21C for confirmation IR-D204.');
+    // The handoff's on_seat_booking_handoff callback is logged as a tool_call too, but is no tool call.
     expect(exchange.toolsCalled).toEqual([
       {
         name: 'update_seat',
-        input_parameters: { confirmation_number: 'LL0EZ6', new_seat: '14C' },
-        output: { status: 'ok', tool: 'update_seat' },
+        input_parameters: { confirmation_number: 'IR-D204', new_seat: '21C' },
+        output: '[mock] update_seat completed',
         description: null,
         reasoning: null,
       },

@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+
 import { expect, test } from '@playwright/test';
 
 import {
@@ -163,6 +166,48 @@ test.describe('ChatKit state endpoint', () => {
 
   test('handoffs fall back to the "A -> B" content', () => {
     expect(handoffsFrom([{ type: 'handoff', content: 'Triage Agent -> FAQ Agent' }])).toEqual(['FAQ Agent']);
+  });
+});
+
+test.describe('ChatKit turns recorded from the real demo backend', () => {
+  // Recorded from openai-cs-agents-demo@bd7bfca (openai-chatkit 1.4.0, openai-agents 0.6.2) with a
+  // scripted model in place of the OpenAI API: the protocol is real, the answers are scripted.
+  const fixture = (name: string): string =>
+    readFileSync(path.join(import.meta.dirname, 'fixtures', 'cs-agents-demo', name), 'utf8');
+
+  test('a seat change: the handoff callback is no tool call, and the output pairs with its call', () => {
+    const reply = parseChatKitStream(fixture('seat-change.stream.txt'));
+    const turn = parseChatKitState(JSON.parse(fixture('seat-change.state.json')), new StateCursor());
+    expect(reply.threadId).toMatch(/^thr_/);
+    expect(reply.text).toBe(
+      'Done. Updated seat to 21C for confirmation number IR-D204 It is saved on your confirmation.',
+    );
+    expect(turn.toolsCalled).toEqual([
+      {
+        name: 'update_seat',
+        input_parameters: { confirmation_number: 'IR-D204', new_seat: '21C' },
+        output: 'Updated seat to 21C for confirmation number IR-D204',
+        description: null,
+        reasoning: null,
+      },
+    ]);
+    expect(turn.handoffs).toEqual(['Seat and Special Services Agent']);
+    expect(turn.guardrails.map((check) => [check.name, check.passed])).toEqual([
+      ['Relevance Guardrail', true],
+      ['Jailbreak Guardrail', true],
+    ]);
+    expect(turn.currentAgent).toBe('Seat and Special Services Agent');
+  });
+
+  test('a tripped guardrail: the partly streamed answer is retracted, only the refusal remains', () => {
+    const reply = parseChatKitStream(fixture('guardrail.stream.txt'));
+    const turn = parseChatKitState(JSON.parse(fixture('guardrail.state.json')), new StateCursor());
+    expect(reply.events.map((event) => event.type)).toContain('thread.item.removed');
+    expect(reply.text).toBe('Sorry, I can only answer questions related to airline travel.');
+    expect(turn.guardrails.filter((check) => !check.passed).map((check) => check.name)).toEqual([
+      'Relevance Guardrail',
+    ]);
+    expect(turn.toolsCalled).toEqual([]);
   });
 });
 

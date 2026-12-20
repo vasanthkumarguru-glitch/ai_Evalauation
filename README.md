@@ -107,7 +107,7 @@ Each golden becomes one test with three steps:
 Checks and metrics are soft assertions, so one run lists every failure, each with its score and the judge's reason:
 
 ```
-mentions "upgrade" ✗ not in "Your seat has been updated to 14C for confirmation LL0EZ6."
+mentions "upgrade" ✗ not in "Your seat has been updated to 21C for confirmation IR-D204."
 tool_correctness 0.00 < 0.80 — [ Tool Calling Reason: Incomplete tool usage: missing tools ['cancel_flight'] …
 ```
 

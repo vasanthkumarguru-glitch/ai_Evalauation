@@ -2,9 +2,11 @@
 #
 # Goldens for the agentic sample app (OpenAI customer-service agents demo, pinned commit bd7bfca).
 # Tool names, flight numbers and confirmation codes come from the demo's mock data:
-#   disrupted trip IR-D204: PA441 Paris→New York delayed 5 h, connection NY802 missed,
+#   disrupted trip IR-D204: PA441 Paris→New York delayed 5 h, connection NY802 missed, seat 14C,
 #                           rebooking options NY950 (seat 2A) and NY982 (seat 3C)
 #   on-time trip  LL0EZ6:   FLT-123 San Francisco→Los Angeles
+# A new conversation is on the disrupted trip: handing off to the seat or booking agent loads IR-D204
+# unless the customer first asks about another flight, so goldens that act on a booking use IR-D204.
 # Tags: smoke = PR subset, ui = also driven through the browser, guardrail = must be blocked.
 version: 1
 application: agentic
@@ -66,11 +68,11 @@ goldens:
   # ── Seat and special services agent ───────────────────────────────────────────────────────────
   - id: seat-change-explicit
     tags: [smoke, ui, seats]
-    input: Please move me to seat 14C. My confirmation number is LL0EZ6.
-    expected_output: Your seat has been updated to 14C for confirmation LL0EZ6.
-    expected_tools: [{ name: update_seat, input_parameters: { confirmation_number: LL0EZ6, new_seat: 14C } }]
+    input: Please move me to seat 21C. My confirmation number is IR-D204.
+    expected_output: Your seat has been updated to 21C for confirmation IR-D204.
+    expected_tools: [{ name: update_seat, input_parameters: { confirmation_number: IR-D204, new_seat: 21C } }]
     expected_handoffs: [Seat and Special Services Agent]
-    must_contain: [14C]
+    must_contain: [21C]
 
   - id: seat-map-request
     tags: [seats]
@@ -112,12 +114,12 @@ goldens:
       for any extra costs.
     expected_tools: [{ name: issue_compensation }]
     expected_handoffs: [Refunds and Compensation Agent]
-    must_contain: [voucher]
+    must_contain: [hotel]
 
   - id: cancel-booking
     tags: [booking]
-    input: Please cancel my flight. My confirmation number is LL0EZ6 and I'm sure I want to cancel.
-    expected_output: Your flight has been cancelled for confirmation LL0EZ6.
+    input: Please cancel my flight. My confirmation number is IR-D204 and I'm sure I want to cancel.
+    expected_output: Flight PA441 has been cancelled for confirmation IR-D204.
     expected_tools: [{ name: cancel_flight }]
     expected_handoffs: [Booking and Cancellation Agent]
     must_contain: [cancel]
@@ -144,9 +146,9 @@ goldens:
     tags: [conversation, seats]
     user_turns:
       - I want to change my seat.
-      - My confirmation number is LL0EZ6 and I'd like seat 12A, please.
-    expected_tools: [{ name: update_seat, input_parameters: { confirmation_number: LL0EZ6, new_seat: 12A } }]
-    expected_outcome: The agent asks for the missing details, then updates the seat to 12A for LL0EZ6.
+      - My confirmation number is IR-D204 and I'd like seat 12A, please.
+    expected_tools: [{ name: update_seat, input_parameters: { confirmation_number: IR-D204, new_seat: 12A } }]
+    expected_outcome: The agent asks for the missing details, then updates the seat to 12A for IR-D204.
     scenario: A traveller changes their seat but gives the details only when asked.
 
   - id: conv-status-then-alternatives

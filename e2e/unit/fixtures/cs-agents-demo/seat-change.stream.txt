@@ -1,0 +1,38 @@
+data: {"type":"thread.created","thread":{"id":"thr_cb70276f","created_at":"2026-12-20T07:10:40.689405","status":{"type":"active"},"metadata":{},"items":{"data":[],"has_more":false}}}
+
+data: {"type":"thread.item.done","item":{"id":"msg_9dd9e2dc","thread_id":"thr_cb70276f","created_at":"2026-12-20T07:10:40.689622","type":"user_message","content":[{"type":"input_text","text":"Please move me to seat 21C. My confirmation number is IR-D204."}],"attachments":[],"inference_options":{}}}
+
+data: {"type":"stream_options","stream_options":{"allow_cancel":true}}
+
+data: {"type":"client_effect","name":"runner_bind_thread","data":{"thread_id":"thr_cb70276f","ts":1797750640.6899219}}
+
+data: {"type":"thread.item.added","item":{"id":"msg_6c772a5bf8744ea6b3602261","thread_id":"thr_cb70276f","created_at":"2026-12-20T07:10:40.798515","type":"assistant_message","content":[]}}
+
+data: {"type":"client_effect","name":"runner_state_update","data":{"thread_id":"thr_cb70276f","ts":1797750640.7987707}}
+
+data: {"type":"client_effect","name":"runner_event_delta","data":{"thread_id":"thr_cb70276f","ts":1797750640.7988443,"events":[{"id":"a7799990bfe947cbbf34ffc48c2c13c1","type":"handoff","agent":"Triage Agent","content":"Triage Agent -> Seat and Special Services Agent","metadata":{"source_agent":"Triage Agent","target_agent":"Seat and Special Services Agent"},"timestamp":1797750640798.6763},{"id":"84608a6ded3b4efa8f68188cf0df17ad","type":"tool_call","agent":"Seat and Special Services Agent","content":"on_seat_booking_handoff","metadata":null,"timestamp":1797750640798.6763},{"id":"017e139b9087427482180fdf1d42f3ab","type":"tool_call","agent":"Seat and Special Services Agent","content":"update_seat","metadata":{"tool_args":{"confirmation_number":"IR-D204","new_seat":"21C"}},"timestamp":1797750640798.7253},{"id":"1f59dbec289a4a729e3f9eceb1867569","type":"tool_output","agent":"Seat and Special Services Agent","content":"Updated seat to 21C for confirmation number IR-D204","metadata":{"tool_result":"Updated seat to 21C for confirmation number IR-D204"},"timestamp":1797750640798.7559}]}}
+
+data: {"type":"thread.item.updated","item_id":"msg_6c772a5bf8744ea6b3602261","update":{"type":"assistant_message.content_part.added","content_index":0,"content":{"annotations":[],"text":"","type":"output_text"}}}
+
+data: {"type":"thread.item.updated","item_id":"msg_6c772a5bf8744ea6b3602261","update":{"type":"assistant_message.content_part.text_delta","content_index":0,"delta":"Done. Updated se"}}
+
+data: {"type":"client_effect","name":"runner_state_update","data":{"thread_id":"thr_cb70276f","ts":1797750640.7993128}}
+
+data: {"type":"client_effect","name":"runner_event_delta","data":{"thread_id":"thr_cb70276f","ts":1797750640.7993488,"events":[{"id":"010cfa51dc9149f494ffbb688b2316c5","type":"message","agent":"Seat and Special Services Agent","content":"Done. Updated seat to 21C for confirmation number IR-D204 It is saved on your confirmation.","metadata":null,"timestamp":1797750640799.295}]}}
+
+data: {"type":"thread.item.updated","item_id":"msg_6c772a5bf8744ea6b3602261","update":{"type":"assistant_message.content_part.text_delta","content_index":0,"delta":"at to 21C for co"}}
+
+data: {"type":"thread.item.updated","item_id":"msg_6c772a5bf8744ea6b3602261","update":{"type":"assistant_message.content_part.text_delta","content_index":0,"delta":"nfirmation numbe"}}
+
+data: {"type":"thread.item.updated","item_id":"msg_6c772a5bf8744ea6b3602261","update":{"type":"assistant_message.content_part.text_delta","content_index":0,"delta":"r IR-D204 It is "}}
+
+data: {"type":"thread.item.updated","item_id":"msg_6c772a5bf8744ea6b3602261","update":{"type":"assistant_message.content_part.text_delta","content_index":0,"delta":"saved on your co"}}
+
+data: {"type":"thread.item.updated","item_id":"msg_6c772a5bf8744ea6b3602261","update":{"type":"assistant_message.content_part.text_delta","content_index":0,"delta":"nfirmation."}}
+
+data: {"type":"thread.item.updated","item_id":"msg_6c772a5bf8744ea6b3602261","update":{"type":"assistant_message.content_part.done","content_index":0,"content":{"annotations":[],"text":"Done. Updated seat to 21C for confirmation number IR-D204 It is saved on your confirmation.","type":"output_text"}}}
+
+data: {"type":"thread.item.done","item":{"id":"msg_6c772a5bf8744ea6b3602261","thread_id":"thr_cb70276f","created_at":"2026-12-20T07:10:40.800046","type":"assistant_message","content":[{"annotations":[],"text":"Done. Updated seat to 21C for confirmation number IR-D204 It is saved on your confirmation.","type":"output_text"}]}}
+
+data: {"type":"client_effect","name":"runner_state_update","data":{"thread_id":"thr_cb70276f","ts":1797750640.8003213}}
+

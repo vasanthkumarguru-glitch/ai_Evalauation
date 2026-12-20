@@ -4,7 +4,12 @@
  *   POST /chatkit         ChatKit protocol: threads.create and threads.add_user_message answer with an
  *                         event stream; threads.get_by_id returns the thread with its items
  *   GET  /chatkit/state   the demo's snapshot of a thread: agent events (handoffs, tool calls, tool
- *                         outputs, messages) and the guardrail checks of every message
+ *                         outputs, messages) and the guardrail checks of the latest message
+ *
+ * Event shapes follow the real backend (openai-cs-agents-demo@bd7bfca with openai-chatkit 1.4.0),
+ * including its quirks: tool arguments arrive parsed, each handoff to the booking or seat agent is
+ * followed by an argument-less `tool_call` event for its `on_handoff` callback, and when a guardrail
+ * trips, the partly streamed answer is removed and the refusal arrives as a single `thread.item.done`.
  */
 import { randomBytes } from 'node:crypto';
 
@@ -29,6 +34,11 @@ export const AGENTS = [
   'Refunds and Compensation Agent',
 ];
 export const GUARDRAILS = ['Relevance Guardrail', 'Jailbreak Guardrail'];
+/** The callbacks the demo runs when it hands off to these agents (see `isHandoffHook` in the client). */
+export const HANDOFF_HOOKS: Readonly<Record<string, string>> = {
+  'Booking and Cancellation Agent': 'on_booking_handoff',
+  'Seat and Special Services Agent': 'on_seat_booking_handoff',
+};
 
 type Item = Record<string, unknown> & { id: string };
 
@@ -37,7 +47,7 @@ interface StateEvent {
   type: 'message' | 'handoff' | 'tool_call' | 'tool_output';
   agent: string;
   content: string;
-  metadata: Record<string, unknown>;
+  metadata: Record<string, unknown> | null;
   timestamp: number;
 }
 
@@ -52,7 +62,7 @@ interface GuardrailCheck {
 
 interface Thread {
   id: string;
-  createdAt: number;
+  createdAt: string;
   messages: string[];
   items: Item[];
   events: StateEvent[];
@@ -66,17 +76,23 @@ function newId(prefix: string): string {
 }
 
 function now(): number {
-  return Math.floor(Date.now() / 1000);
+  return Date.now();
+}
+
+function isoNow(): string {
+  return new Date().toISOString();
 }
 
 function metadataOf(thread: Thread): Record<string, unknown> {
-  return {
-    id: thread.id,
-    title: null,
-    created_at: thread.createdAt,
-    status: { type: 'active' },
-    metadata: {},
-  };
+  return { id: thread.id, created_at: thread.createdAt, status: { type: 'active' }, metadata: {} };
+}
+
+function clientEffect(name: string, thread: Thread): unknown {
+  return { type: 'client_effect', name, data: { thread_id: thread.id, ts: Date.now() / 1000 } };
+}
+
+function outputText(text: string): Record<string, unknown> {
+  return { annotations: [], text, type: 'output_text' };
 }
 
 function inputText(params: Record<string, unknown>): string | null {
@@ -95,11 +111,12 @@ export function chatKitRoutes(replay: Replay): Route[] {
   /** Records what the agents did for one turn (the state endpoint's view). */
   function act(thread: Thread, message: string, turn: ReplayTurn): void {
     const timestamp = now();
-    for (const name of GUARDRAILS) {
+    // Like the demo, the snapshot holds the guardrail checks of the latest message only.
+    thread.guardrails = GUARDRAILS.map((name) => {
       const passed = turn.guardrailTrip !== name;
       const reasoning = passed ? 'The message is within policy.' : `${name} blocked the message.`;
-      thread.guardrails.push({ id: newId('gr'), name, input: message, reasoning, passed, timestamp });
-    }
+      return { id: newId('gr'), name, input: message, reasoning, passed, timestamp };
+    });
     if (turn.guardrailTrip !== null) return; // a tripped guardrail stops the agents before they act
     const record = (event: Omit<StateEvent, 'id' | 'agent' | 'timestamp'>): void => {
       thread.events.push({ id: newId('ev'), agent: thread.currentAgent, timestamp, ...event });
@@ -112,53 +129,80 @@ export function chatKitRoutes(replay: Replay): Route[] {
         metadata: { source_agent: source, target_agent: target },
       });
       thread.currentAgent = target;
+      const hook = HANDOFF_HOOKS[target];
+      if (hook) record({ type: 'tool_call', content: hook, metadata: null });
     }
     for (const tool of turn.tools) {
-      const result = JSON.stringify({ status: 'ok', tool: tool.name });
-      record({ type: 'tool_call', content: tool.name, metadata: { tool_args: JSON.stringify(tool.args) } });
+      const result = `[mock] ${tool.name} completed`;
+      record({ type: 'tool_call', content: tool.name, metadata: { tool_args: tool.args } });
       record({ type: 'tool_output', content: result, metadata: { tool_result: result } });
       thread.calledTools.push(tool.name);
     }
-    record({ type: 'message', content: turn.text, metadata: {} });
+    record({ type: 'message', content: turn.text, metadata: null });
   }
 
-  /** The ChatKit events of one turn: the user message, then the assistant message as it streams. */
+  /** An answer as the demo streams it: the item, its content part, text deltas, then the whole item. */
+  function streamedAnswer(thread: Thread, text: string): { events: unknown[]; item: Item } {
+    const id = newId('msg');
+    const empty = { id, thread_id: thread.id, created_at: isoNow(), type: 'assistant_message', content: [] };
+    const update = (body: Record<string, unknown>): unknown => ({
+      type: 'thread.item.updated',
+      item_id: id,
+      update: { ...body, content_index: 0 },
+    });
+    const item: Item = { ...empty, content: [outputText(text)] };
+    const events = [
+      { type: 'thread.item.added', item: empty },
+      update({ type: 'assistant_message.content_part.added', content: outputText('') }),
+      ...deltas(text).map((delta) => update({ type: 'assistant_message.content_part.text_delta', delta })),
+      update({ type: 'assistant_message.content_part.done', content: outputText(text) }),
+      { type: 'thread.item.done', item },
+    ];
+    return { events, item };
+  }
+
+  /** A tripped guardrail: the answer the agent had started is removed and the refusal replaces it. */
+  function blockedAnswer(thread: Thread, refusal: string): { events: unknown[]; item: Item } {
+    const started = streamedAnswer(thread, 'Sure, here is');
+    const item: Item = {
+      id: newId('msg'),
+      thread_id: thread.id,
+      created_at: isoNow(),
+      type: 'assistant_message',
+      content: [outputText(refusal)],
+    };
+    const events = [
+      ...started.events.slice(0, 3), // added, content_part.added, the first delta
+      { type: 'thread.item.removed', item_id: started.item.id },
+      { type: 'thread.item.done', item },
+    ];
+    return { events, item };
+  }
+
+  /** The ChatKit events of one turn, in the demo's order: the user message, then the answer. */
   function respond(thread: Thread, message: string): unknown[] {
-    const createdAt = now();
     const user: Item = {
       id: newId('msg'),
-      type: 'user_message',
       thread_id: thread.id,
-      created_at: createdAt,
+      created_at: isoNow(),
+      type: 'user_message',
       content: [{ type: 'input_text', text: message }],
       attachments: [],
-      quoted_text: null,
       inference_options: {},
     };
     thread.items.push(user);
     thread.messages.push(message);
     const turn = replay.answer(['agentic'], thread.messages, thread.calledTools);
     act(thread, message, turn);
-
-    const id = newId('msg');
-    const empty = { id, type: 'assistant_message', thread_id: thread.id, created_at: createdAt, content: [] };
-    const part = (text: string): Record<string, unknown> => ({ type: 'output_text', text, annotations: [] });
-    const update = (body: Record<string, unknown>): unknown => ({
-      type: 'thread.item.updated',
-      item_id: id,
-      update: { content_index: 0, ...body },
-    });
-    const done: Item = { ...empty, content: [part(turn.text)] };
-    thread.items.push(done);
+    const answer =
+      turn.guardrailTrip === null ? streamedAnswer(thread, turn.text) : blockedAnswer(thread, turn.text);
+    thread.items.push(answer.item);
     return [
       { type: 'thread.item.done', item: user },
-      { type: 'thread.item.added', item: empty },
-      update({ type: 'assistant_message.content_part.added', content: part('') }),
-      ...deltas(turn.text).map((delta) =>
-        update({ type: 'assistant_message.content_part.text_delta', delta }),
-      ),
-      update({ type: 'assistant_message.content_part.done', content: part(turn.text) }),
-      { type: 'thread.item.done', item: done },
+      { type: 'stream_options', stream_options: { allow_cancel: true } },
+      clientEffect('runner_bind_thread', thread),
+      ...answer.events,
+      clientEffect('runner_state_update', thread),
     ];
   }
 
@@ -181,7 +225,7 @@ export function chatKitRoutes(replay: Replay): Route[] {
         }
         const created: Thread = {
           id: newId('thr'),
-          createdAt: now(),
+          createdAt: isoNow(),
           messages: [],
           items: [],
           events: [],
@@ -191,7 +235,10 @@ export function chatKitRoutes(replay: Replay): Route[] {
         };
         threads.set(created.id, created);
         sendEventStream(response, [
-          { type: 'thread.created', thread: metadataOf(created) },
+          {
+            type: 'thread.created',
+            thread: { ...metadataOf(created), items: { data: [], has_more: false } },
+          },
           ...respond(created, message),
         ]);
         return;
@@ -212,10 +259,7 @@ export function chatKitRoutes(replay: Replay): Route[] {
           sendJson(response, 404, { error: 'unknown thread_id' });
           return;
         }
-        sendJson(response, 200, {
-          ...metadataOf(thread),
-          items: { data: thread.items, has_more: false, after: null },
-        });
+        sendJson(response, 200, { ...metadataOf(thread), items: { data: thread.items, has_more: false } });
         return;
       default:
         sendJson(response, 400, { error: `the mock does not implement ${request.type}` });

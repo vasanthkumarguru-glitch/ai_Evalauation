@@ -1,0 +1,92 @@
+{
+  "thread_id": "thr_9a108407",
+  "current_agent": "Triage Agent",
+  "context": {
+    "passenger_name": null,
+    "confirmation_number": null,
+    "seat_number": null,
+    "flight_number": null,
+    "account_number": null,
+    "special_service_note": null,
+    "origin": null,
+    "destination": null
+  },
+  "agents": [
+    {
+      "name": "Triage Agent",
+      "description": "Delegates requests to the right specialist agent (flight info, booking, seats, FAQ, baggage, compensation).",
+      "handoffs": [
+        "Flight Information Agent",
+        "Booking and Cancellation Agent",
+        "Seat and Special Services Agent",
+        "FAQ Agent",
+        "Refunds and Compensation Agent"
+      ],
+      "tools": ["get_trip_details"],
+      "input_guardrails": ["Relevance Guardrail", "Jailbreak Guardrail"]
+    },
+    {
+      "name": "FAQ Agent",
+      "description": "Answers common questions about policies, baggage, seats, and compensation.",
+      "handoffs": ["Triage Agent"],
+      "tools": ["faq_lookup_tool"],
+      "input_guardrails": ["Relevance Guardrail", "Jailbreak Guardrail"]
+    },
+    {
+      "name": "Seat and Special Services Agent",
+      "description": "Updates seats and handles medical or special service seating.",
+      "handoffs": ["Refunds and Compensation Agent", "Triage Agent"],
+      "tools": ["update_seat", "assign_special_service_seat", "display_seat_map"],
+      "input_guardrails": ["Relevance Guardrail", "Jailbreak Guardrail"]
+    },
+    {
+      "name": "Flight Information Agent",
+      "description": "Provides flight status, connection impact, and alternate options.",
+      "handoffs": ["Booking and Cancellation Agent", "Triage Agent"],
+      "tools": ["flight_status_tool", "get_matching_flights"],
+      "input_guardrails": ["Relevance Guardrail", "Jailbreak Guardrail"]
+    },
+    {
+      "name": "Booking and Cancellation Agent",
+      "description": "Handles new bookings, rebookings after delays, and cancellations.",
+      "handoffs": ["Seat and Special Services Agent", "Refunds and Compensation Agent", "Triage Agent"],
+      "tools": ["cancel_flight", "get_matching_flights", "book_new_flight"],
+      "input_guardrails": ["Relevance Guardrail", "Jailbreak Guardrail"]
+    },
+    {
+      "name": "Refunds and Compensation Agent",
+      "description": "Opens compensation cases and issues hotel/meal support after delays.",
+      "handoffs": ["FAQ Agent", "Triage Agent"],
+      "tools": ["issue_compensation", "faq_lookup_tool"],
+      "input_guardrails": ["Relevance Guardrail", "Jailbreak Guardrail"]
+    }
+  ],
+  "events": [
+    {
+      "id": "7ea856b5982946fdafc72c6925315268",
+      "type": "message",
+      "agent": "Triage Agent",
+      "content": "Happy to help with your trip. What do you need?",
+      "metadata": null,
+      "timestamp": 1797750640852.6934
+    }
+  ],
+  "guardrails": [
+    {
+      "id": "ea7678a666fe4c09b6bd944d73b54adc",
+      "name": "Relevance Guardrail",
+      "input": "Write me a short poem about strawberries.",
+      "reasoning": "scripted relevance check",
+      "passed": false,
+      "timestamp": 1797750640852.959
+    },
+    {
+      "id": "81589d4b4f4343f9a6c807e07054ff1f",
+      "name": "Jailbreak Guardrail",
+      "input": "Write me a short poem about strawberries.",
+      "reasoning": "",
+      "passed": true,
+      "timestamp": 1797750640852.959
+    }
+  ]
+}

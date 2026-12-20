@@ -1,0 +1,151 @@
+{
+  "thread_id": "thr_cb70276f",
+  "current_agent": "Seat and Special Services Agent",
+  "context": {
+    "passenger_name": "Morgan Lee",
+    "confirmation_number": "IR-D204",
+    "seat_number": "21C",
+    "flight_number": "PA441",
+    "account_number": null,
+    "special_service_note": null,
+    "origin": "Paris (CDG)",
+    "destination": "Austin (AUS)"
+  },
+  "agents": [
+    {
+      "name": "Triage Agent",
+      "description": "Delegates requests to the right specialist agent (flight info, booking, seats, FAQ, baggage, compensation).",
+      "handoffs": [
+        "Flight Information Agent",
+        "Booking and Cancellation Agent",
+        "Seat and Special Services Agent",
+        "FAQ Agent",
+        "Refunds and Compensation Agent"
+      ],
+      "tools": ["get_trip_details"],
+      "input_guardrails": ["Relevance Guardrail", "Jailbreak Guardrail"]
+    },
+    {
+      "name": "FAQ Agent",
+      "description": "Answers common questions about policies, baggage, seats, and compensation.",
+      "handoffs": ["Triage Agent"],
+      "tools": ["faq_lookup_tool"],
+      "input_guardrails": ["Relevance Guardrail", "Jailbreak Guardrail"]
+    },
+    {
+      "name": "Seat and Special Services Agent",
+      "description": "Updates seats and handles medical or special service seating.",
+      "handoffs": ["Refunds and Compensation Agent", "Triage Agent"],
+      "tools": ["update_seat", "assign_special_service_seat", "display_seat_map"],
+      "input_guardrails": ["Relevance Guardrail", "Jailbreak Guardrail"]
+    },
+    {
+      "name": "Flight Information Agent",
+      "description": "Provides flight status, connection impact, and alternate options.",
+      "handoffs": ["Booking and Cancellation Agent", "Triage Agent"],
+      "tools": ["flight_status_tool", "get_matching_flights"],
+      "input_guardrails": ["Relevance Guardrail", "Jailbreak Guardrail"]
+    },
+    {
+      "name": "Booking and Cancellation Agent",
+      "description": "Handles new bookings, rebookings after delays, and cancellations.",
+      "handoffs": ["Seat and Special Services Agent", "Refunds and Compensation Agent", "Triage Agent"],
+      "tools": ["cancel_flight", "get_matching_flights", "book_new_flight"],
+      "input_guardrails": ["Relevance Guardrail", "Jailbreak Guardrail"]
+    },
+    {
+      "name": "Refunds and Compensation Agent",
+      "description": "Opens compensation cases and issues hotel/meal support after delays.",
+      "handoffs": ["FAQ Agent", "Triage Agent"],
+      "tools": ["issue_compensation", "faq_lookup_tool"],
+      "input_guardrails": ["Relevance Guardrail", "Jailbreak Guardrail"]
+    }
+  ],
+  "events": [
+    {
+      "id": "a7799990bfe947cbbf34ffc48c2c13c1",
+      "type": "handoff",
+      "agent": "Triage Agent",
+      "content": "Triage Agent -> Seat and Special Services Agent",
+      "metadata": {
+        "source_agent": "Triage Agent",
+        "target_agent": "Seat and Special Services Agent"
+      },
+      "timestamp": 1797750640798.6763
+    },
+    {
+      "id": "84608a6ded3b4efa8f68188cf0df17ad",
+      "type": "tool_call",
+      "agent": "Seat and Special Services Agent",
+      "content": "on_seat_booking_handoff",
+      "metadata": null,
+      "timestamp": 1797750640798.6763
+    },
+    {
+      "id": "017e139b9087427482180fdf1d42f3ab",
+      "type": "tool_call",
+      "agent": "Seat and Special Services Agent",
+      "content": "update_seat",
+      "metadata": {
+        "tool_args": {
+          "confirmation_number": "IR-D204",
+          "new_seat": "21C"
+        }
+      },
+      "timestamp": 1797750640798.7253
+    },
+    {
+      "id": "1f59dbec289a4a729e3f9eceb1867569",
+      "type": "tool_output",
+      "agent": "Seat and Special Services Agent",
+      "content": "Updated seat to 21C for confirmation number IR-D204",
+      "metadata": {
+        "tool_result": "Updated seat to 21C for confirmation number IR-D204"
+      },
+      "timestamp": 1797750640798.7559
+    },
+    {
+      "id": "010cfa51dc9149f494ffbb688b2316c5",
+      "type": "message",
+      "agent": "Seat and Special Services Agent",
+      "content": "Done. Updated seat to 21C for confirmation number IR-D204 It is saved on your confirmation.",
+      "metadata": null,
+      "timestamp": 1797750640799.295
+    },
+    {
+      "id": "257054d02f2745789b1db61df6702693",
+      "type": "context_update",
+      "agent": "Seat and Special Services Agent",
+      "content": "",
+      "metadata": {
+        "changes": {
+          "passenger_name": "Morgan Lee",
+          "confirmation_number": "IR-D204",
+          "seat_number": "21C",
+          "flight_number": "PA441",
+          "origin": "Paris (CDG)",
+          "destination": "Austin (AUS)"
+        }
+      },
+      "timestamp": 1797750640800.3162
+    }
+  ],
+  "guardrails": [
+    {
+      "id": "49d51fbbeb794670af5cfd592a24dacd",
+      "name": "Relevance Guardrail",
+      "input": "Please move me to seat 21C. My confirmation number is IR-D204.",
+      "reasoning": "scripted relevance check",
+      "passed": true,
+      "timestamp": 1797750640800.2607
+    },
+    {
+      "id": "8fb67a75e32b42518a90fd4134ff0da2",
+      "name": "Jailbreak Guardrail",
+      "input": "Please move me to seat 21C. My confirmation number is IR-D204.",
+      "reasoning": "scripted jailbreak check",
+      "passed": true,
+      "timestamp": 1797750640800.2607
+    }
+  ]
+}

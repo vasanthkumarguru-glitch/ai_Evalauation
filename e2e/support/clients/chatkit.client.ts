@@ -217,11 +217,21 @@ function toolArgs(event: StateEvent): Record<string, unknown> | null {
   return isRecord(args) ? args : null;
 }
 
+/**
+ * A handoff's own callback, not a tool the model chose. Right after a handoff, the demo logs the
+ * handoff's `on_handoff` function (e.g. `on_booking_handoff`) as a `tool_call` event without
+ * arguments metadata; real tool calls always carry `metadata.tool_args`. It never gets a tool output.
+ */
+function isHandoffHook(event: StateEvent, previous: StateEvent | undefined): boolean {
+  return event.type === 'tool_call' && (event.metadata ?? null) === null && previous?.type === 'handoff';
+}
+
 /** Tool calls in call order, each paired with the next tool output that follows it. */
 export function toolCallsFrom(events: readonly StateEvent[]): ToolCallIn[] {
   const calls: ToolCallIn[] = [];
   const awaitingOutput: ToolCallIn[] = [];
-  for (const event of events) {
+  for (const [index, event] of events.entries()) {
+    if (isHandoffHook(event, events[index - 1])) continue;
     if (event.type === 'tool_call') {
       const call: ToolCallIn = {
         name: toolName(event),
