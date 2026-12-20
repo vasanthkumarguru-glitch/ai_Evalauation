@@ -1,5 +1,7 @@
-# Pull-request gate. Needs no API keys: lint, types, unit tests, config validation and an
-# offline end-to-end run against the mock server (jobs are added as the framework grows).
+# Pull-request gate. Needs no API keys and no running application:
+#   typescript   lint, format, types, unit tests, generated files, config and red-team config validation
+#   python       ruff, mypy --strict, pytest
+#   offline-e2e  the API projects against the mock replay server, scored without a judge LLM
 name: CI
 
 on:
@@ -18,10 +20,11 @@ concurrency:
 env:
   DEEPEVAL_TELEMETRY_OPT_OUT: "YES"
   PROMPTFOO_DISABLE_TELEMETRY: "1"
+  PROMPTFOO_DISABLE_SHARING: "1"
 
 jobs:
   typescript:
-    name: TypeScript · lint, format, types, config contract
+    name: TypeScript · lint, format, types, unit tests, config contract
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
@@ -42,12 +45,16 @@ jobs:
       - run: npm run lint
       - run: npm run format:check
       - run: npm run typecheck
-      - name: Generated files are current (schemas, config types, metrics catalog)
+      - name: Unit tests of the framework (no browser, application or key)
+        run: npm run test:unit
+      - name: Generated files are current (schemas, config types, metrics catalog, promptfoo catalog)
         run: npm run check:generated
       - name: Shipped configs are valid
         run: |
           npm run config:validate -- config/eval.config.yaml
           npm run config:validate -- config/eval.config.offline.yaml
+      - name: Red-team flags and generated promptfoo configs are valid (attacks nothing)
+        run: npm run redteam:validate
 
   python:
     name: Python · lint, types, pytest
@@ -69,3 +76,37 @@ jobs:
       - run: uv run ruff format --check .
       - run: uv run mypy
       - run: uv run pytest
+
+  offline-e2e:
+    name: Offline end-to-end · mock server, no API keys
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      UV_LOCKED: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+          cache-dependency-glob: eval-engine/uv.lock
+      - run: npm ci
+      - run: uv sync --directory eval-engine --locked
+      - name: API projects against the mock replay server (Playwright starts it and the scoring service)
+        run: npm run test:offline
+      - name: Summary
+        if: ${{ !cancelled() }}
+        run: npm run report:summary
+      - name: Upload the Playwright report
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: offline-playwright-report
+          path: playwright-report/
+          retention-days: 7
+          if-no-files-found: ignore

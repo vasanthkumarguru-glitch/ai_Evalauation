@@ -36,6 +36,7 @@
     "redteam:run": "tsx redteam/run.ts",
     "redteam:gate": "tsx redteam/gate.ts",
     "redteam:view": "cross-env PROMPTFOO_CONFIG_DIR=.promptfoo PROMPTFOO_DISABLE_TELEMETRY=1 PROMPTFOO_DISABLE_UPDATE=1 PROMPTFOO_DISABLE_SHARING=1 promptfoo redteam report",
+    "report:summary": "tsx scripts/summarize.ts",
     "eval:serve": "uv run --directory eval-engine ai-eval serve",
     "eval:batch": "uv run --directory eval-engine ai-eval evaluate",
     "eval:judge-check": "uv run --directory eval-engine ai-eval judge-check",

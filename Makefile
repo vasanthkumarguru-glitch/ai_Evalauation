@@ -7,7 +7,7 @@ UV := uv run --directory eval-engine
 
 .PHONY: help install lint format typecheck test-py test-unit test-offline check-generated validate generate check \
 	test-list test test-smoke report mock serve judge-check eval-batch eval-deepeval clean \
-	apps-up apps-down apps-logs apps-ps redteam-build redteam-validate redteam redteam-gate redteam-view
+	apps-up apps-down apps-logs apps-ps redteam-build redteam-validate redteam redteam-gate redteam-view summary
 
 help: ## List available targets
 	@grep -hE '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
@@ -109,6 +109,9 @@ redteam-gate: ## Re-apply the red-team gate to the last results (APP=... for som
 
 redteam-view: ## Open promptfoo's red-team report UI on port 15500 (it listens on all network interfaces)
 	npm run redteam:view
+
+summary: ## Write reports/summary.md: scores of the latest evaluation run and the red-team verdicts
+	npm run report:summary
 
 clean: ## Remove reports, test outputs, promptfoo's local database and the saved UI sign-in
 	rm -rf reports playwright-report blob-report test-results redteam/generated .promptfoo playwright/.auth

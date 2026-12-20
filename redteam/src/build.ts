@@ -15,6 +15,8 @@ export const GENERATED_DIR = fromRepoRoot('redteam/generated');
 /** Generated attacks, results and summaries (attack text and answers; gitignored, short-lived CI artifacts). */
 export const REPORT_DIR = fromRepoRoot('reports/redteam');
 export const SUMMARY_FILE = path.join(REPORT_DIR, 'summary.md');
+/** The same verdicts as JSON (counts and plugin IDs only), read by scripts/summarize.ts. */
+export const SUMMARY_JSON_FILE = path.join(REPORT_DIR, 'summary.json');
 
 /** A path for messages: relative inside the repository, absolute elsewhere. */
 export function displayPath(file: string): string {

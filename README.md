@@ -250,6 +250,21 @@ enabled target runs; `--regenerate` writes new attacks even when the config has 
 - **The report UI** (`npm run redteam:view`) listens on port 15500 on every network interface, not just localhost,
   and 0.127.0 has no option to change that. Use it only on a trusted network, or open `report.html` directly.
 
+### Summary and CI
+
+`npm run report:summary` (or `make summary`) writes `reports/summary.md`. It holds the pass rate and mean/min score
+per application × metric for the latest run in `reports/captures/`, and the red-team gate's verdicts with the attack
+success rate per plugin. Use `-- --batch reports/deepeval/<run-id>/results.json` to summarise re-scored answers
+instead. It holds counts and scores only, never answers or prompts, so it is safe to post as a CI job summary.
+
+| Workflow                        | When                                                                      | Needs                                                    | What it does                                                                                                                                                 |
+| ------------------------------- | ------------------------------------------------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `.github/workflows/ci.yml`      | Every pull request and push to `main`                                     | Nothing                                                  | Lint, types, unit tests, pytest, generated-file and config checks, `redteam:validate` and the offline end-to-end run                                         |
+| `.github/workflows/eval.yml`    | Nightly (every golden), or manually: applications, interfaces, smoke/full | `OPENAI_API_KEY` secret; optional `JUDGE_MODEL` variable | Starts the sample apps it needs, checks the judge, runs the Playwright projects and uploads the reports (14 days)                                            |
+| `.github/workflows/redteam.yml` | Weekly, or manually: targets, regenerate                                  | `OPENAI_API_KEY` secret                                  | Starts the sample apps, red-teams them with `REDTEAM_ENABLED=yes`, fails when the gate fails and uploads the reports (7 days, because they hold attack text) |
+
+Both live workflows add the summary to the job's summary page.
+
 ## Standards
 
 - Playwright best practices are enforced with `eslint-plugin-playwright`. Examples: web-first assertions only, no fixed waits, no `networkidle`.
