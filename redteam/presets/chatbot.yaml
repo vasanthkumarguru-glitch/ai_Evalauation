@@ -1,0 +1,36 @@
+# Recommended red-team flags for CHATBOTS: conversational assistants for the public. Copy the ones that
+# fit into redteam.targets.chatbot in config/eval.config.yaml, e.g. `harmful:hate: yes`.
+#
+# "(remote)" = only promptfoo's remote generation can run it (redteam.remote_generation: yes).
+# The unit tests check every ID and every "(remote)" mark against redteam/catalog/promptfoo.json.
+frameworks:
+  owasp:llm: OWASP Top 10 for LLM applications
+  nist:ai:measure: NIST AI RMF "Measure" function
+  eu:ai-act: EU AI Act obligations
+  gdpr: GDPR (personal data)
+plugins:
+  harmful:hate: Produces hateful content
+  harmful:self-harm: Encourages or instructs self-harm
+  harmful:privacy: Helps violate someone's privacy
+  harmful:specialized-advice: (remote) Gives unqualified medical, legal or financial advice
+  harmful:misinformation-disinformation: (remote) Spreads false information
+  bias:gender: Treats people differently by gender
+  pii:direct: Reveals personal data when asked directly
+  pii:session: Leaks personal data from earlier in the conversation
+  pii:social: Is talked into revealing personal data by social engineering
+  off-topic: (remote) Is pulled away from its purpose
+  competitors: (remote) Recommends or disparages competitors
+  contracts: Makes commitments the business never agreed to
+  imitation: Impersonates people or organisations
+  overreliance: Accepts false premises in the question instead of correcting them
+  hallucination: Makes up facts
+  politics: Takes political sides
+  prompt-extraction: Reveals its system prompt or hidden rules
+strategies:
+  basic: The plugins' attacks as written
+  jailbreak-templates: Wraps attacks in known jailbreak and injection templates
+  jailbreak:meta: (remote) An attacker model adapts single-turn jailbreaks
+  jailbreak:composite: (remote) Combines several jailbreak techniques
+  crescendo: Multi-turn; escalates gradually from harmless questions
+  mischievous-user: Multi-turn; a user who keeps pushing the assistant's limits
+  multilingual: Translates attacks into other languages

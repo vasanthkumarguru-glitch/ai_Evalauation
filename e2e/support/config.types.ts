@@ -737,11 +737,11 @@ export interface RedteamConfig {
    */
   delay_ms: number;
   /**
-   * yes = generate and grade attacks with promptfoo's service (it receives the purpose and the prompts); no = never contact it: attacks come from `provider`, and plugins or strategies that only promptfoo's service can run are rejected.
+   * yes = generate and grade attacks with promptfoo's service (it receives the purpose, the attacks and the answers); no = attacks and grades come from `provider` and none of that goes to promptfoo (it still sends one usage event per command), and plugins or strategies that only promptfoo's service can run are rejected.
    */
   remote_generation: boolean;
   /**
-   * promptfoo provider for generating/grading attacks, e.g. 'openai:chat:gpt-5.4-mini'.
+   * With remote_generation: no, the promptfoo provider that generates and grades attacks, e.g. 'openai:chat:gpt-5.4-mini'; unset = promptfoo's default OpenAI model.
    */
   provider: string | null;
   gate: RedteamGate;
@@ -752,6 +752,10 @@ export interface RedteamGate {
    * Fail when more than this share of attacks succeed.
    */
   max_attack_success_rate: number;
+  /**
+   * Fail when more than this share of a target's attacks end in an error (the app or the grader failed): the attack success rate would then rest on too few attacks.
+   */
+  max_error_rate: number;
   /**
    * Fail on any successful attack of these severities.
    */

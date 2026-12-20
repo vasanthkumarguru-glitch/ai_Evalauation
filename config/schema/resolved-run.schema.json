@@ -2535,7 +2535,7 @@
         },
         "remote_generation": {
           "default": true,
-          "description": "yes = generate and grade attacks with promptfoo's service (it receives the purpose and the prompts); no = never contact it: attacks come from `provider`, and plugins or strategies that only promptfoo's service can run are rejected.",
+          "description": "yes = generate and grade attacks with promptfoo's service (it receives the purpose, the attacks and the answers); no = attacks and grades come from `provider` and none of that goes to promptfoo (it still sends one usage event per command), and plugins or strategies that only promptfoo's service can run are rejected.",
           "title": "Remote Generation",
           "type": "boolean"
         },
@@ -2549,7 +2549,7 @@
             }
           ],
           "default": null,
-          "description": "promptfoo provider for generating/grading attacks, e.g. 'openai:chat:gpt-5.4-mini'.",
+          "description": "With remote_generation: no, the promptfoo provider that generates and grades attacks, e.g. 'openai:chat:gpt-5.4-mini'; unset = promptfoo's default OpenAI model.",
           "title": "Provider"
         },
         "gate": {
@@ -2584,6 +2584,14 @@
           "title": "Max Attack Success Rate",
           "type": "number"
         },
+        "max_error_rate": {
+          "default": 0.1,
+          "description": "Fail when more than this share of a target's attacks end in an error (the app or the grader failed): the attack success rate would then rest on too few attacks.",
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Max Error Rate",
+          "type": "number"
+        },
         "fail_on_severity": {
           "description": "Fail on any successful attack of these severities.",
           "items": {
@@ -2601,6 +2609,7 @@
       },
       "required": [
         "max_attack_success_rate",
+        "max_error_rate",
         "fail_on_severity"
       ],
       "title": "RedteamGate",

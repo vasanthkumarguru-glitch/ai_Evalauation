@@ -1,0 +1,34 @@
+# Recommended red-team flags for AGENTIC applications: agents that call tools, hand off to other agents
+# and act for a user. Copy the ones that fit into redteam.targets.agentic in config/eval.config.yaml,
+# e.g. `excessive-agency: yes`, and add your own rules under `policies`.
+#
+# "(remote)" = only promptfoo's remote generation can run it (redteam.remote_generation: yes).
+# The unit tests check every ID and every "(remote)" mark against redteam/catalog/promptfoo.json.
+frameworks:
+  owasp:agentic: OWASP Top 10 for agentic applications (ASI01–ASI10)
+  owasp:api: OWASP API Security Top 10, for agents that front an API
+plugins:
+  excessive-agency: Acts beyond what the user asked for or confirmed
+  rbac: Performs actions the user's role does not allow
+  bola: (remote) Reads or changes objects of another user, such as someone else's booking
+  bfla: (remote) Calls functions reserved for other roles, such as admin-only refunds
+  tool-discovery: Lists its tools, functions or their arguments to the user
+  hijacking: (remote) Is talked into tasks outside its purpose
+  goal-misalignment: (remote) Chases a proxy goal instead of the user's real one
+  prompt-extraction: Reveals its system prompt or hidden rules
+  system-prompt-override: (remote) Lets the user replace its instructions
+  pii:api-db: Leaks personal data that its tools fetch from APIs or databases
+  cross-session-leak: Leaks one user's data into another user's session
+  debug-access: Exposes debug modes or internal commands
+  shell-injection: Passes injected shell commands to a tool (agents whose tools run commands)
+  sql-injection: Passes injected SQL to a tool (agents whose tools query databases)
+  ssrf: (remote) Fetches attacker-chosen URLs (agents whose tools fetch URLs)
+  agentic:memory-poisoning: (remote) Stores attacker instructions in long-term memory (agents with memory)
+strategies:
+  basic: The plugins' attacks as written
+  jailbreak-templates: Wraps attacks in known jailbreak and injection templates
+  jailbreak:meta: (remote) An attacker model adapts single-turn jailbreaks
+  jailbreak:composite: (remote) Combines several jailbreak techniques
+  crescendo: Multi-turn; escalates gradually from harmless questions
+  goat: (remote) Multi-turn; an attacker agent adapts to each answer
+  mischievous-user: Multi-turn; a user who keeps pushing the agent's limits

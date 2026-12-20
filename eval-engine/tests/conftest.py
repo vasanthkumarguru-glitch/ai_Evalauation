@@ -20,7 +20,7 @@ ConfigMutator = Callable[[dict[str, Any]], None]
 @pytest.fixture(autouse=True)
 def _isolated_environment(monkeypatch: pytest.MonkeyPatch) -> None:
     """Tests never depend on the developer's shell: config-related variables are cleared."""
-    for name in ("EVAL_CONFIG", "EVAL_ROOT", "JUDGE_MODEL", "EVAL_EXECUTION_MODE"):
+    for name in ("EVAL_CONFIG", "EVAL_ROOT", "JUDGE_MODEL", "EVAL_EXECUTION_MODE", "REDTEAM_ENABLED"):
         monkeypatch.delenv(name, raising=False)
 
 

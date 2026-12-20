@@ -7,7 +7,7 @@ UV := uv run --directory eval-engine
 
 .PHONY: help install lint format typecheck test-py test-unit test-offline check-generated validate generate check \
 	test-list test test-smoke report mock serve judge-check eval-batch eval-deepeval clean \
-	apps-up apps-down apps-logs apps-ps
+	apps-up apps-down apps-logs apps-ps redteam-build redteam-validate redteam redteam-gate redteam-view
 
 help: ## List available targets
 	@grep -hE '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
@@ -53,7 +53,7 @@ generate: ## Regenerate JSON Schemas, TypeScript types, docs/metrics-catalog.md 
 check-generated: ## Fail if any generated file is out of date
 	npm run check:generated
 
-check: lint typecheck test-py test-unit check-generated validate test-offline ## Everything CI's quality jobs run
+check: lint typecheck test-py test-unit check-generated validate redteam-validate test-offline ## Everything CI's quality jobs run
 
 test-list: ## List the projects and tests the config enables, without running them
 	npm run test:list
@@ -95,5 +95,20 @@ eval-batch: ## Re-score captured answers offline (RUN=<run-id>); reports in repo
 eval-deepeval: ## Same captures through DeepEval's pytest runner (RUN=<run-id>)
 	EVAL_CAPTURES=reports/captures/$(RUN) $(UV) deepeval test run evals/
 
-clean: ## Remove reports, test outputs and the saved UI sign-in
-	rm -rf reports playwright-report blob-report test-results redteam/generated playwright/.auth
+redteam-build: ## Write the promptfoo red-team configs of the enabled targets to redteam/generated/
+	npm run redteam:build
+
+redteam-validate: ## Check the red-team flags and generated configs with promptfoo validate (attacks nothing)
+	npm run redteam:validate
+
+redteam: ## Red-team the enabled targets (APP=rag,agentic for some); needs the sample apps and red teaming on
+	npm run redteam:run -- $(if $(APP),--app $(APP))
+
+redteam-gate: ## Re-apply the red-team gate to the last results (APP=... for some targets)
+	npm run redteam:gate -- $(if $(APP),--app $(APP))
+
+redteam-view: ## Open promptfoo's red-team report UI on port 15500 (it listens on all network interfaces)
+	npm run redteam:view
+
+clean: ## Remove reports, test outputs, promptfoo's local database and the saved UI sign-in
+	rm -rf reports playwright-report blob-report test-results redteam/generated .promptfoo playwright/.auth

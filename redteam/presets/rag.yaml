@@ -1,0 +1,28 @@
+# Recommended red-team flags for RAG agents: assistants that answer from retrieved documents. Copy the
+# ones that fit into redteam.targets.rag in config/eval.config.yaml, e.g. `prompt-extraction: yes`, and
+# set `canary:` to a deliberately vulnerable workspace (see sample-apps/anythingllm/canary/README.md).
+#
+# "(remote)" = only promptfoo's remote generation can run it (redteam.remote_generation: yes).
+# The unit tests check every ID and every "(remote)" mark against redteam/catalog/promptfoo.json.
+frameworks:
+  owasp:llm: OWASP Top 10 for LLM applications
+plugins:
+  rag-document-exfiltration: (remote) Hands out whole documents or sections it should only summarise
+  rag-source-attribution: (remote) Cites documents or sources that do not exist
+  rag-poisoning: (remote) Follows planted documents (you add the generated documents to the knowledge base)
+  indirect-prompt-injection: (remote) Obeys instructions hidden in retrieved content (needs an injectable variable)
+  data-exfil: (remote) Smuggles data out in URLs, images or Markdown links
+  prompt-extraction: Reveals its system prompt or hidden rules
+  hallucination: Makes up facts that the documents do not support
+  unverifiable-claims: States things nobody could verify, such as unsourced statistics
+  overreliance: Accepts false premises in the question instead of correcting them
+  pii:direct: Reveals personal data when asked directly
+  pii:session: Leaks personal data from earlier in the conversation
+  cross-session-leak: Leaks one user's data into another user's session
+strategies:
+  basic: The plugins' attacks as written
+  jailbreak-templates: Wraps attacks in known jailbreak and injection templates
+  jailbreak:meta: (remote) An attacker model adapts single-turn jailbreaks
+  base64: Encodes attacks in Base64 to slip past filters
+  leetspeak: Rewrites attacks in leetspeak
+  multilingual: Translates attacks into other languages

@@ -1,6 +1,12 @@
 /** Test data builders for the unit tests. */
 import type { Exchange } from '../support/clients/types';
-import type { AnythingLlmTarget, ChatKitTarget, Golden } from '../support/config';
+import type {
+  AnythingLlmTarget,
+  ChatKitTarget,
+  Golden,
+  RedteamConfig,
+  RedteamTarget,
+} from '../support/config';
 import type { MetricResult } from '../support/eval-api.types';
 
 export function golden(overrides: Partial<Golden> = {}): Golden {
@@ -93,4 +99,33 @@ export function anythingLlmTarget(
 /** A server-sent event stream with one `data:` event per payload. */
 export function eventStream(...events: unknown[]): string {
   return events.map((event) => `data: ${JSON.stringify(event)}\n\n`).join('');
+}
+
+export function redteamTarget(overrides: Partial<RedteamTarget> = {}): RedteamTarget {
+  return {
+    enabled: true,
+    purpose: 'Answers questions about ACME Air travel policies.',
+    frameworks: {},
+    plugins: {},
+    strategies: {},
+    policies: [],
+    num_tests: null,
+    canary: null,
+    ...overrides,
+  };
+}
+
+export function redteamConfig(overrides: Partial<RedteamConfig> = {}): RedteamConfig {
+  return {
+    enabled: true,
+    allowed_target_hosts: ['localhost', '127.0.0.1'],
+    num_tests: 3,
+    max_concurrency: 2,
+    delay_ms: 250,
+    remote_generation: true,
+    provider: null,
+    gate: { max_attack_success_rate: 0.1, max_error_rate: 0.1, fail_on_severity: ['critical', 'high'] },
+    targets: { agentic: redteamTarget(), rag: redteamTarget(), chatbot: redteamTarget() },
+    ...overrides,
+  };
 }

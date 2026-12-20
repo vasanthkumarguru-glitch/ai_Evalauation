@@ -186,6 +186,70 @@ enabled metrics. The contract is `config/schema/eval-api.schema.json`, with Type
 - Every measurement gets a fresh metric object. Judge calls are capped by `execution.max_concurrent_metrics` and
   cached in `reports/.cache/judgments` when `execution.cache` is on.
 
+### Red teaming (promptfoo)
+
+Segment 2 attacks the same apps with promptfoo. Plugins choose what to attack (data leaks, excessive agency, prompt
+extraction, ...) and strategies choose how each attack is delivered (unchanged, jailbreak templates, multi-turn, ...).
+The same two levels of flags apply, under `redteam:` in the config:
+
+```yaml
+redteam:
+  enabled: ${REDTEAM_ENABLED:-no} # off unless switched on here, in .env or for one run
+  targets:
+    rag:
+      enabled: yes # level 1: red-team the RAG agent
+      plugins: # level 2: what to attack
+        rag-document-exfiltration: yes
+        hallucination: yes
+      strategies: # level 2: how to deliver each attack
+        basic: yes
+        jailbreak-templates: yes
+```
+
+| Command                                                | What it does                                                                                                |
+| ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
+| `npm run redteam:validate`                             | Checks the red-team flags and has promptfoo validate every generated config. Attacks nothing, needs no keys |
+| `npm run redteam:build`                                | Writes `redteam/generated/promptfooconfig.<app>.yaml` for each enabled target                               |
+| `REDTEAM_ENABLED=yes npm run redteam:run -- --app rag` | Prepares the AnythingLLM workspaces, generates the attacks, runs them and applies the gate                  |
+| `npm run redteam:gate`                                 | Applies the gate again to the last results, e.g. after changing `redteam.gate`                              |
+| `npm run redteam:view`                                 | Opens promptfoo's red-team report UI (see the warning below)                                                |
+
+`make redteam APP=rag`, `make redteam-gate` and `make redteam-view` call the same commands. Without `--app`, every
+enabled target runs; `--regenerate` writes new attacks even when the config has not changed.
+
+- **Authorized targets only.** The build refuses any target whose host is not in `redteam.allowed_target_hosts`
+  (`localhost` and `127.0.0.1`). Red-team only apps you host or are authorised to test.
+- **Presets.** `redteam/presets/<app>.yaml` lists the plugins and strategies that matter for each app type, each with
+  the reason, so you can copy what you need into the config. Frameworks such as `owasp:llm` or `owasp:agentic` add a
+  whole collection. Every ID is checked against `redteam/catalog/promptfoo.json`, which is extracted from the
+  installed promptfoo (`make generate`), so a typo or a retired ID fails validation. The `basic` strategy, the plugins'
+  attacks unchanged, runs unless it is set to `no`.
+- **One session per attack.** promptfoo reaches the apps through the framework's own API clients
+  (`redteam/providers/app.provider.ts`): each attack gets a fresh AnythingLLM session or ChatKit thread, which
+  multi-turn strategies such as `crescendo` keep across turns. The tool calls, handoffs, guardrail results and sources
+  that the app reports appear next to each answer in promptfoo's report.
+- **Remote generation** (`redteam.remote_generation`):
+  - `yes` (the default): promptfoo's service writes and grades the attacks. Plugins and strategies marked
+    `(remote)` in the presets need it. The service receives each target's purpose, the attacks and the target's
+    answers. On the first run outside CI, promptfoo asks for a work email and keeps it in `.promptfoo/`.
+  - `no`: attacks and grades come from `redteam.provider` (unset: promptfoo's default OpenAI model with your
+    `OPENAI_API_KEY`). None of that goes to promptfoo, and validation rejects the `(remote)` IDs.
+  - Either way, promptfoo 0.127.0 sends one usage event per command to `r.promptfoo.app`, even with
+    `PROMPTFOO_DISABLE_TELEMETRY=1`. It carries the promptfoo version, your platform, a random install ID and the email
+    if you gave one. Block that host if you need nothing to leave your machine.
+- **Positive control.** With `redteam.targets.rag.canary` set, the run also attacks `acme-air-canary`, a deliberately
+  vulnerable workspace (`sample-apps/anythingllm/canary/`), and checks every answer for its planted markers. The canary
+  must be breached. If it is not, the setup is broken (target, plugins or grader) and the gate fails.
+- **The gate** (`redteam.gate`), per target: at least one attack must complete; no more than `max_error_rate` of the
+  attacks may end in an error, because the app or the grader failed; no more than `max_attack_success_rate` of the
+  completed attacks may succeed; and no attack of a severity in `fail_on_severity` may succeed. Exit codes: 0 passed,
+  1 gate failed, 2 invalid config or promptfoo failed.
+- **Outputs**, all gitignored: `reports/redteam/<app>/` holds the generated attacks (`redteam.yaml`) and every attack
+  and answer (`results.json`, `report.html`), which can contain harmful text; `reports/redteam/summary.md` holds counts
+  and plugin IDs only. promptfoo keeps its database and cache in `.promptfoo/`. `make clean` deletes all of them.
+- **The report UI** (`npm run redteam:view`) listens on port 15500 on every network interface, not just localhost,
+  and 0.127.0 has no option to change that. Use it only on a trusted network, or open `report.html` directly.
+
 ## Standards
 
 - Playwright best practices are enforced with `eslint-plugin-playwright`. Examples: web-first assertions only, no fixed waits, no `networkidle`.

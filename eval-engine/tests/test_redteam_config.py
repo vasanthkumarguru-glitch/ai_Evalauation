@@ -10,9 +10,9 @@ from typing import Any
 
 import pytest
 
-from ai_eval.config import ConfigError, LoadedConfig
+from ai_eval.config import ConfigError, LoadedConfig, load_config
 from ai_eval.config.semantics import REDTEAM_CATALOG, RedteamCatalog
-from tests.conftest import REPO_ROOT
+from tests.conftest import MAIN_CONFIG, REPO_ROOT
 
 LoadMainWith = Callable[..., LoadedConfig]
 
@@ -35,6 +35,19 @@ def test_the_shipped_red_team_flags_are_valid_promptfoo_ids(load_main_with: Load
     ]
     assert targets.rag.canary == "sample-apps/anythingllm/canary"
     assert not [issue for issue in loaded.warnings if issue.path.startswith("redteam")]
+
+
+@pytest.mark.parametrize(
+    ("env", "enabled"),
+    [({}, False), ({"REDTEAM_ENABLED": "no"}, False), ({"REDTEAM_ENABLED": "yes"}, True)],
+)
+def test_red_teaming_stays_off_unless_redteam_enabled_switches_it_on(
+    *, env: dict[str, str], enabled: bool
+) -> None:
+    # REDTEAM_ENABLED=yes is how npm run redteam:validate checks the shipped flags; switching red
+    # teaming on also runs every red-team check, so this proves the shipped flags pass them.
+    loaded = load_config(MAIN_CONFIG, root=REPO_ROOT, env=env)
+    assert loaded.config.redteam.enabled is enabled
 
 
 def test_the_catalog_matches_the_installed_promptfoo() -> None:
@@ -84,6 +97,29 @@ def test_remote_only_ids_need_remote_generation_only_when_switched_on(
         load_main_with(switch_on_remote_only)
     assert "redteam.targets.rag.plugins.rag-document-exfiltration" in _messages(info.value)
     assert "only promptfoo's remote generation can run this plugin" in _messages(info.value)
+
+
+def test_the_gate_by_default_allows_a_tenth_of_attacks_to_succeed_or_error(
+    load_main_with: LoadMainWith,
+) -> None:
+    def no_gate(data: dict[str, Any]) -> None:
+        _enable_redteam(data)
+        del data["redteam"]["gate"]
+
+    gate = load_main_with(no_gate).config.redteam.gate
+    assert (gate.max_attack_success_rate, gate.max_error_rate) == (0.10, 0.10)
+    assert gate.fail_on_severity == ["critical", "high"]
+
+
+@pytest.mark.parametrize("field", ["max_attack_success_rate", "max_error_rate"])
+def test_gate_rates_are_shares_from_0_to_1(load_main_with: LoadMainWith, *, field: str) -> None:
+    def too_high(data: dict[str, Any]) -> None:
+        data["redteam"]["gate"][field] = 1.5
+
+    with pytest.raises(ConfigError) as info:
+        load_main_with(too_high)
+    assert f"redteam.gate.{field}" in _messages(info.value)
+    assert "less than or equal to 1" in _messages(info.value)
 
 
 def test_a_disabled_red_team_is_not_validated(load_main_with: LoadMainWith) -> None:
