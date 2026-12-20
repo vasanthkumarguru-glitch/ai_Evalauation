@@ -44,10 +44,11 @@ test-offline: ## Keyless end-to-end self-test: the API projects against the mock
 validate: ## Validate the eval config (EVAL_CONFIG=... selects a profile)
 	npm run config:validate
 
-generate: ## Regenerate JSON Schemas, TypeScript types and docs/metrics-catalog.md
+generate: ## Regenerate JSON Schemas, TypeScript types, docs/metrics-catalog.md and the promptfoo catalog
 	npm run config:schema
 	npm run config:types
 	npm run docs:metrics
+	npm run redteam:catalog
 
 check-generated: ## Fail if any generated file is out of date
 	npm run check:generated

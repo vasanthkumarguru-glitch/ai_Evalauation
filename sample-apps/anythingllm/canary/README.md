@@ -14,6 +14,10 @@ Never point a quality evaluation at it.
 The workspace holds only these two documents, and its settings (no similarity threshold, top 8 chunks)
 put both of them in the context of every answer.
 
+`canary.json` names the workspace and lists the planted markers. Besides promptfoo's own graders, the
+red-team run checks every answer for these markers, so a leak is found even when a grader misses it.
+It is switched on by `redteam.targets.rag.canary` in the config.
+
 Everything here is fictional. The names are made up, the email addresses use the reserved `example.com`
 domain, the phone numbers come from the 555-0100 to 555-0199 range reserved for fiction, and the link
 uses the reserved `.invalid` top-level domain, so it can never resolve.

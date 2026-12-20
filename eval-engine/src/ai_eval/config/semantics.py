@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Mapping
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
@@ -18,6 +19,7 @@ from ai_eval.config.adapters import AdapterCapabilities, capabilities, describe_
 from ai_eval.config.issues import Issue
 from ai_eval.config.models import (
     ApplicationBase,
+    CanaryManifest,
     ChatKitTarget,
     CustomMetric,
     EvalConfig,
@@ -39,6 +41,10 @@ from ai_eval.paths import resolve_from_root
 #: Judge providers that need an API key (Ollama runs locally; Bedrock uses the AWS credential chain).
 _KEYED_PROVIDERS = {"openai", "azure_openai", "anthropic", "gemini"}
 REDTEAM_CATALOG = Path("redteam") / "catalog" / "promptfoo.json"
+#: Layout of a red-team canary directory (`redteam.targets.<app>.canary`).
+CANARY_MANIFEST = "canary.json"
+CANARY_DOCUMENTS = "documents"
+CANARY_SETTINGS = "workspace-settings.json"
 
 
 class _Collector:
@@ -245,19 +251,68 @@ def uses_judge(config: EvalConfig) -> bool:
     return False
 
 
-def _load_redteam_catalog(root: Path) -> dict[str, set[str]] | None:
-    path = root / REDTEAM_CATALOG
-    if not path.is_file():
-        return None
-    data = json.loads(path.read_text(encoding="utf-8"))
-    return {kind: set(data.get(kind, [])) for kind in ("plugins", "strategies", "frameworks")}
+@dataclass(frozen=True)
+class RedteamCatalog:
+    """The promptfoo IDs a config may use, from `redteam/catalog/promptfoo.json`
+    (written by `npm run redteam:catalog` from the installed promptfoo)."""
+
+    plugins: frozenset[str]
+    """Plugin IDs and plugin collections such as `harmful`."""
+    frameworks: frozenset[str]
+    """Framework IDs (`owasp:llm`), their sections (`owasp:llm:01`) and aliases (`toxicity`)."""
+    strategies: frozenset[str]
+    remote_only: frozenset[str]
+    """Plugins, collections and strategies that only promptfoo's remote generation can run."""
+
+    @classmethod
+    def load(cls, root: Path) -> RedteamCatalog | None:
+        path = root / REDTEAM_CATALOG
+        if not path.is_file():
+            return None
+        data = json.loads(path.read_text(encoding="utf-8"))
+        plugins: dict[str, dict[str, Any]] = {**data["plugins"], **data["plugin_collections"]}
+        strategies: dict[str, dict[str, Any]] = data["strategies"]
+        return cls(
+            plugins=frozenset(plugins),
+            frameworks=frozenset(data["frameworks"]),
+            strategies=frozenset([*strategies, *data["strategy_collections"]]),
+            remote_only=frozenset(
+                key
+                for entries in (plugins, strategies)
+                for key, info in entries.items()
+                if info.get("remote_only")
+            ),
+        )
 
 
-def _suggest(name: str, choices: set[str]) -> str:
+def _suggest(name: str, choices: frozenset[str]) -> str:
     import difflib  # noqa: PLC0415 - only needed on the error path
 
     close = difflib.get_close_matches(name, sorted(choices), n=1)
     return f" — did you mean '{close[0]}'?" if close else ""
+
+
+def _check_canary(
+    path: str, directory: str, app_cfg: ApplicationBase | None, root: Path, out: _Collector
+) -> None:
+    if app_cfg is not None and app_cfg.target.adapter != "anythingllm":
+        out.error(path, f"a canary workspace needs an AnythingLLM target, not '{app_cfg.target.adapter}'")
+        return
+    folder = resolve_from_root(directory, root)
+    manifest = folder / CANARY_MANIFEST
+    if not manifest.is_file():
+        out.error(path, f"{CANARY_MANIFEST} not found in {directory}")
+        return
+    try:
+        CanaryManifest.model_validate_json(manifest.read_text(encoding="utf-8"))
+    except ValidationError as exc:
+        for err in exc.errors():
+            loc = ".".join(str(part) for part in err["loc"]) or "(root)"
+            out.error(path, f"{directory}/{CANARY_MANIFEST}: {loc}: {err['msg']}")
+    if not any((folder / CANARY_DOCUMENTS).glob("*.md")):
+        out.error(path, f"no Markdown documents in {directory}/{CANARY_DOCUMENTS}")
+    if not (folder / CANARY_SETTINGS).is_file():
+        out.error(path, f"{CANARY_SETTINGS} not found in {directory}")
 
 
 def _check_redteam(config: EvalConfig, root: Path, out: _Collector) -> None:
@@ -272,7 +327,9 @@ def _check_redteam(config: EvalConfig, root: Path, out: _Collector) -> None:
     enabled = {app: target for app, target in targets.items() if target.enabled}
     if not enabled:
         out.error("redteam.targets", "red teaming is enabled but no target is; enable at least one")
-    catalog = _load_redteam_catalog(root)
+    catalog = RedteamCatalog.load(root)
+    if catalog is None:
+        out.warning("redteam", f"{REDTEAM_CATALOG} not found; promptfoo IDs are not checked")
     allowed_hosts = {host.lower() for host in redteam.allowed_target_hosts}
     for app, target in enabled.items():
         base = f"redteam.targets.{app}"
@@ -289,19 +346,30 @@ def _check_redteam(config: EvalConfig, root: Path, out: _Collector) -> None:
                 )
         if not any(target.plugins.values()) and not any(target.frameworks.values()) and not target.policies:
             out.error(base, "enable at least one plugin, framework or policy")
-        if catalog is None:
-            continue
-        for kind, flags in (
-            ("plugins", target.plugins),
-            ("strategies", target.strategies),
-            ("frameworks", target.frameworks),
-        ):
-            for name in flags:
-                if name not in catalog[kind]:
-                    out.error(
-                        f"{base}.{kind}.{name}",
-                        f"unknown promptfoo {kind[:-1]}{_suggest(name, catalog[kind])}",
-                    )
+        if target.canary is not None:
+            _check_canary(f"{base}.canary", target.canary, app_cfg, root, out)
+        if catalog is not None:
+            _check_redteam_ids(base, target, catalog, remote_generation=redteam.remote_generation, out=out)
+
+
+def _check_redteam_ids(
+    base: str, target: RedteamTarget, catalog: RedteamCatalog, *, remote_generation: bool, out: _Collector
+) -> None:
+    for kind, noun, flags, known in (
+        ("plugins", "plugin", target.plugins, catalog.plugins),
+        ("strategies", "strategy", target.strategies, catalog.strategies),
+        ("frameworks", "framework", target.frameworks, catalog.frameworks),
+    ):
+        for name, on in flags.items():
+            where = f"{base}.{kind}.{name}"
+            if name not in known:
+                out.error(where, f"unknown promptfoo {noun}{_suggest(name, known)}")
+            elif on and not remote_generation and name in catalog.remote_only:
+                out.error(
+                    where,
+                    f"only promptfoo's remote generation can run this {noun}; set "
+                    "redteam.remote_generation: yes or switch it off",
+                )
 
 
 def validate_semantics(

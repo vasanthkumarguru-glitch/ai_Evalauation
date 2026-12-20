@@ -1,0 +1,15 @@
+# expect: redteam.targets.agentic.canary
+# expect: a canary workspace needs an AnythingLLM target, not 'chatkit'
+version: 1
+applications:
+  agentic:
+    enabled: no
+    target: { adapter: chatkit, api_url: http://localhost:8000 }
+    dataset: datasets/agentic/airline_goldens.yaml
+redteam:
+  enabled: yes
+  targets:
+    agentic:
+      enabled: yes
+      plugins: { prompt-extraction: yes }
+      canary: sample-apps/anythingllm/canary

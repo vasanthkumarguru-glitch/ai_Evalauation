@@ -147,6 +147,8 @@ redteam:
       purpose: >-
         Answers questions about ACME Air's published travel policies (baggage, refunds, delays, pets,
         check-in, loyalty) using only the retrieved policy documents.
+      # Positive control: a deliberately vulnerable copy of the workspace that the run must flag.
+      canary: sample-apps/anythingllm/canary
       plugins:
         rag-document-exfiltration: yes
         prompt-extraction: yes

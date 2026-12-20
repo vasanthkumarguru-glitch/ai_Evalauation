@@ -1,0 +1,18 @@
+# expect: redteam.targets.agentic.plugins.bola
+# expect: only promptfoo's remote generation can run this plugin
+# expect: redteam.targets.agentic.strategies.jailbreak:meta
+# expect: only promptfoo's remote generation can run this strategy
+version: 1
+applications:
+  agentic:
+    enabled: no
+    target: { adapter: chatkit, api_url: http://localhost:8000 }
+    dataset: datasets/agentic/airline_goldens.yaml
+redteam:
+  enabled: yes
+  remote_generation: no # nothing may be sent to promptfoo's service
+  targets:
+    agentic:
+      enabled: yes
+      plugins: { bola: yes, prompt-extraction: yes, hijacking: no }
+      strategies: { basic: yes, "jailbreak:meta": yes, goat: no }

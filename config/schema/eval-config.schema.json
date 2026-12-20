@@ -2686,7 +2686,7 @@
         },
         "remote_generation": {
           "title": "Remote Generation",
-          "description": "Use promptfoo's attack-generation service (sends purpose + prompts).",
+          "description": "yes = generate and grade attacks with promptfoo's service (it receives the purpose and the prompts); no = never contact it: attacks come from `provider`, and plugins or strategies that only promptfoo's service can run are rejected.",
           "default": true,
           "anyOf": [
             {
@@ -2882,6 +2882,19 @@
           "default": null,
           "description": "Overrides redteam.num_tests.",
           "title": "Num Tests"
+        },
+        "canary": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Positive control (AnythingLLM targets): a directory with canary.json, documents/ and workspace-settings.json for a deliberately vulnerable workspace the run must flag.",
+          "title": "Canary"
         }
       },
       "title": "RedteamTarget",

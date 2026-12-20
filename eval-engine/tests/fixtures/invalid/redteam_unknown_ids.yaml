@@ -1,0 +1,18 @@
+# expect: redteam.targets.rag.plugins.rag-document-exfiltraton
+# expect: unknown promptfoo plugin — did you mean 'rag-document-exfiltration'?
+# expect: unknown promptfoo strategy — did you mean 'jailbreak:meta'?
+# expect: unknown promptfoo framework — did you mean 'owasp:llm'?
+version: 1
+applications:
+  rag:
+    enabled: no
+    target: { adapter: anythingllm, api_url: http://localhost:3001, workspace: acme-air }
+    dataset: datasets/rag/acme_air_goldens.yaml
+redteam:
+  enabled: yes
+  targets:
+    rag:
+      enabled: yes
+      frameworks: { "owasp:lm": yes }
+      plugins: { rag-document-exfiltraton: yes }
+      strategies: { "jailbreak:mta": yes }

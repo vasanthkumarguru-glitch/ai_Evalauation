@@ -737,7 +737,7 @@ export interface RedteamConfig {
    */
   delay_ms: number;
   /**
-   * Use promptfoo's attack-generation service (sends purpose + prompts).
+   * yes = generate and grade attacks with promptfoo's service (it receives the purpose and the prompts); no = never contact it: attacks come from `provider`, and plugins or strategies that only promptfoo's service can run are rejected.
    */
   remote_generation: boolean;
   /**
@@ -797,6 +797,10 @@ export interface RedteamTarget {
    * Overrides redteam.num_tests.
    */
   num_tests: number | null;
+  /**
+   * Positive control (AnythingLLM targets): a directory with canary.json, documents/ and workspace-settings.json for a deliberately vulnerable workspace the run must flag.
+   */
+  canary: string | null;
 }
 export interface RunPlan {
   agentic: ApplicationPlan | null;

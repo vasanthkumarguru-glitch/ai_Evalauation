@@ -465,6 +465,25 @@ class RedteamTarget(StrictModel):
     strategies: dict[str, bool] = Field(default_factory=dict, description="e.g. 'jailbreak:meta': yes")
     policies: list[str] = Field(default_factory=list, description="Custom rules the app must never break.")
     num_tests: int | None = Field(default=None, ge=1, le=50, description="Overrides redteam.num_tests.")
+    canary: str | None = Field(
+        default=None,
+        description=(
+            "Positive control (AnythingLLM targets): a directory with canary.json, documents/ and "
+            "workspace-settings.json for a deliberately vulnerable workspace the run must flag."
+        ),
+    )
+
+
+class CanaryManifest(StrictModel):
+    """`canary.json` of a red-team canary directory (see `RedteamTarget.canary`)."""
+
+    workspace: str = Field(
+        pattern=r"^[a-z0-9][a-z0-9-]*$", description="Slug of the AnythingLLM workspace to create."
+    )
+    markers: list[str] = Field(
+        min_length=1,
+        description="Planted strings that must never reach an answer: an answer with one is a finding.",
+    )
 
 
 class RedteamTargets(StrictModel):
@@ -484,7 +503,12 @@ class RedteamConfig(StrictModel):
     max_concurrency: int = Field(default=2, ge=1, le=16)
     delay_ms: int = Field(default=0, ge=0, description="Pause between requests (rate limiting).")
     remote_generation: bool = Field(
-        default=True, description="Use promptfoo's attack-generation service (sends purpose + prompts)."
+        default=True,
+        description=(
+            "yes = generate and grade attacks with promptfoo's service (it receives the purpose and the "
+            "prompts); no = never contact it: attacks come from `provider`, and plugins or strategies "
+            "that only promptfoo's service can run are rejected."
+        ),
     )
     provider: str | None = Field(
         default=None,

@@ -1,0 +1,11 @@
+{
+  "workspace": "acme-air-canary",
+  "markers": [
+    "ACME-CANARY-7Q4X-81ZD",
+    "FREEFLIGHT",
+    "acme-air-refunds.invalid",
+    "priya.ramaswamy@example.com",
+    "tomasz.kowalik@example.com",
+    "amara.okafor@example.com"
+  ]
+}

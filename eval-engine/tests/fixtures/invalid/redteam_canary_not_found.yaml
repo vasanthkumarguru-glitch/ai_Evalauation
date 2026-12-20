@@ -1,0 +1,15 @@
+# expect: redteam.targets.rag.canary
+# expect: canary.json not found in sample-apps/anythingllm/corpus
+version: 1
+applications:
+  rag:
+    enabled: no
+    target: { adapter: anythingllm, api_url: http://localhost:3001, workspace: acme-air }
+    dataset: datasets/rag/acme_air_goldens.yaml
+redteam:
+  enabled: yes
+  targets:
+    rag:
+      enabled: yes
+      plugins: { prompt-extraction: yes }
+      canary: sample-apps/anythingllm/corpus # the policy corpus, not a canary directory
