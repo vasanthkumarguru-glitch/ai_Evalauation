@@ -232,6 +232,20 @@ test.describe('AnythingLLM replay with the real setup and client', () => {
     expect(otherSession.output).toBe(UNKNOWN_MESSAGE_REPLY);
   });
 
+  test('an unknown workspace reads as missing; onboarding is marked complete once', async ({
+    request,
+    mockUrl,
+  }) => {
+    const target = anythingLlmTarget(mockUrl, { workspace: uniqueWorkspace(), api_key_env: KEY_ENV });
+    const admin = new AnythingLlmAdmin(request, target);
+    await admin.authenticate();
+    expect(await admin.findWorkspace()).toBeNull(); // AnythingLLM answers 200 with `workspace: []`
+    await expect(admin.ensureCorpus(corpusDocuments())).rejects.toThrow(/does not exist/);
+
+    expect(await admin.ensureOnboardingComplete()).toBe('marked complete');
+    expect(await admin.ensureOnboardingComplete()).toBe('already complete');
+  });
+
   test('a wrong API key is refused with an actionable error', async ({ request, mockUrl }) => {
     process.env.AI_EVAL_UNIT_WRONG_KEY = 'not-the-key';
     const target = anythingLlmTarget(mockUrl, { api_key_env: 'AI_EVAL_UNIT_WRONG_KEY' });

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { anythingLlmTargets } from '../support/clients/anythingllm.admin';
+import { anythingLlmTargets, anythingLlmUiInstances } from '../support/clients/anythingllm.admin';
 import { type ResolvedRun, resolveRun } from '../support/config';
 import { goldensFor, testTags } from '../support/data/goldens';
 import {
@@ -78,7 +78,7 @@ test.describe('projects follow the config flags', () => {
   });
 
   test('AnythingLLM UI projects reuse the signed-in state when the UI has a password', () => {
-    const env = { ANYTHINGLLM_UI_PASSWORD: 'secret' };
+    const env = { ANYTHINGLLM_PASSWORD: 'secret' };
     const project = buildProjects(withRagUi(offline), env).find((candidate) => candidate.name === 'rag-ui');
     expect(project?.use?.storageState).toBe(ANYTHINGLLM_UI_STATE);
     expect(anythingLlmUiSignIn(withRagUi(offline), env)).toEqual({
@@ -87,6 +87,13 @@ test.describe('projects follow the config flags', () => {
     });
     expect(anythingLlmUiSignIn(withRagUi(offline), {})).toBeNull();
     expect(anythingLlmUiSignIn(offline, env)).toBeNull(); // no AnythingLLM UI project
+  });
+
+  test('onboarding is finished only on AnythingLLM instances that run UI tests', () => {
+    expect(anythingLlmUiInstances(withRagUi(offline)).map((target) => target.api_url)).toEqual([
+      'http://127.0.0.1:4010',
+    ]);
+    expect(anythingLlmUiInstances(offline)).toEqual([]);
   });
 });
 

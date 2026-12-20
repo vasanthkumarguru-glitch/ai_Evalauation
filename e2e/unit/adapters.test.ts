@@ -7,6 +7,7 @@ import {
   parseAnythingLlmStream,
   readSources,
   stripDocumentMetadata,
+  stripReasoning,
 } from '../support/clients/anythingllm.client';
 import {
   StateCursor,
@@ -222,6 +223,26 @@ test.describe('AnythingLLM responses', () => {
         { title: null, text: '' },
       ]),
     ).toEqual({ chunks: ['Chunk one', 'Chunk two'], titles: ['baggage-policy.md'] });
+    // Embedders that need a prefix get it before the header.
+    expect(stripDocumentMetadata(`search_document: ${header}Pets travel in the cabin.`)).toBe(
+      'Pets travel in the cabin.',
+    );
+    expect(stripDocumentMetadata('No header <document_metadata>here</document_metadata>')).toBe(
+      'No header <document_metadata>here</document_metadata>',
+    );
+  });
+
+  test("a reasoning model's <think> block is not part of the answer", () => {
+    expect(stripReasoning('<think>The policy says 23 kg.</think>\n\nUp to 23 kg.')).toBe('Up to 23 kg.');
+    const streamed = parseAnythingLlmStream(
+      eventStream(
+        { type: 'textResponseChunk', textResponse: '<think>Look up', sources: [] },
+        { type: 'textResponseChunk', textResponse: ' the policy', sources: [] },
+        { type: 'textResponseChunk', textResponse: '</think>', sources: [] },
+        { type: 'textResponseChunk', textResponse: 'Up to 23 kg.', sources: [], close: true },
+      ),
+    );
+    expect(streamed.text).toBe('Up to 23 kg.');
   });
 
   test('the UI stream gives the text, the sources and errors', () => {
@@ -263,6 +284,26 @@ test.describe('AnythingLLM responses', () => {
       parseAnythingLlmStream(eventStream({ type: 'abort', textResponse: 'No LLM is set up.', error: true }))
         .error,
     ).toBe('No LLM is set up.');
+    // A query-mode refusal arrives whole, with the 1.20 model-router notice ignored.
+    expect(
+      parseAnythingLlmStream(
+        eventStream(
+          { uuid: '2', type: 'modelRouteNotification', close: false, error: false },
+          {
+            uuid: '2',
+            type: 'textResponse',
+            textResponse: 'There is no relevant information in this workspace to answer your query.',
+            sources: [],
+            close: true,
+            error: null,
+          },
+        ),
+      ),
+    ).toEqual({
+      text: 'There is no relevant information in this workspace to answer your query.',
+      sources: [],
+      error: null,
+    });
   });
 });
 

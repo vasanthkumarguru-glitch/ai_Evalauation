@@ -9,6 +9,7 @@ import path from 'node:path';
 
 import { devices, type PlaywrightTestConfig } from '@playwright/test';
 
+import { ANYTHINGLLM_PASSWORD_ENV } from './clients/anythingllm.admin';
 import { asBaseUrl } from './clients/http';
 import type { Target } from './clients/index';
 import { type AppType, enabledApplications, type Interface, INTERFACES, type ResolvedRun } from './config';
@@ -23,7 +24,6 @@ export const ANYTHINGLLM_SETUP = 'setup-anythingllm';
 export const DEFAULT_MOCK_SERVER_URL = 'http://127.0.0.1:4010';
 /** Saved browser state of the AnythingLLM UI after signing in (only for password-protected instances). */
 export const ANYTHINGLLM_UI_STATE = fromRepoRoot('playwright/.auth/anythingllm-ui.json');
-export const ANYTHINGLLM_UI_PASSWORD_ENV = 'ANYTHINGLLM_UI_PASSWORD';
 
 export interface ProjectMetadata {
   app: AppType;
@@ -54,14 +54,14 @@ export function uiUrl(target: Target): string {
 }
 
 /**
- * The AnythingLLM UI the setup project signs in to: only when `ANYTHINGLLM_UI_PASSWORD` is set and an
+ * The AnythingLLM UI the setup project signs in to: only when `ANYTHINGLLM_PASSWORD` is set and an
  * enabled application runs UI tests against AnythingLLM (one password-protected instance per run).
  */
 export function anythingLlmUiSignIn(
   run: ResolvedRun,
   env: NodeJS.ProcessEnv = process.env,
 ): { url: string; password: string } | null {
-  const password = env[ANYTHINGLLM_UI_PASSWORD_ENV];
+  const password = env[ANYTHINGLLM_PASSWORD_ENV];
   if (!password) return null;
   const target = enabledApplications(run)
     .map(({ app }) => run.config.applications[app])
@@ -70,7 +70,7 @@ export function anythingLlmUiSignIn(
 }
 
 function uiUse(target: Target, env: NodeJS.ProcessEnv): Project['use'] {
-  const signedIn = target.adapter === 'anythingllm' && Boolean(env[ANYTHINGLLM_UI_PASSWORD_ENV]);
+  const signedIn = target.adapter === 'anythingllm' && Boolean(env[ANYTHINGLLM_PASSWORD_ENV]);
   return {
     ...devices['Desktop Chrome'],
     baseURL: asBaseUrl(uiUrl(target)),

@@ -1,15 +1,22 @@
 /**
  * Prepares an AnythingLLM instance for evaluation. Used only by the setup project; every step can
- * be re-run safely.
+ * be re-run safely. Checked against the AnythingLLM 1.20.0 server source.
  *
+ * Developer API (Bearer API key; a wrong key gets 403):
  *   GET  /api/v1/auth                                  → { authenticated }
  *   GET  /api/v1/workspace/{slug}                      → { workspace: [{ slug, documents: [{ docpath, metadata }] }] }
- *   POST /api/v1/workspace/new { name }                → { workspace: { slug } }
+ *                                                         (an unknown slug gets 200 with `workspace: []`)
+ *   POST /api/v1/workspace/new { name }                → { workspace: { slug } }  (slug = slugified name)
  *   POST /api/v1/workspace/{slug}/update { settings }  → { workspace }
  *   POST /api/v1/document/upload (multipart `file`)    → { documents: [{ location }] }
  *   POST /api/v1/workspace/{slug}/update-embeddings { adds, deletes }
- *   POST /api/system/generate-api-key                  → { apiKey: { secret } }  (internal API: only
- *                                                         answers on an instance without a password)
+ *                                                         (does not report documents that failed to embed)
+ * Internal API used by the web UI (no auth on an instance without a password, else a session token):
+ *   POST /api/request-token { password }               → { valid, token, message }
+ *   POST /api/system/generate-api-key { name }         → { apiKey: { secret } }  (refused in multi-user mode)
+ *   GET  /api/onboarding                               → { onboardingComplete }
+ *   POST /api/onboarding                               marks onboarding complete; until then every page
+ *                                                         of the UI redirects to /onboarding
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -37,7 +44,18 @@ type Workspace = z.infer<typeof Workspace>;
 const WorkspaceResponse = z.looseObject({ workspace: z.union([z.array(Workspace), Workspace]).nullish() });
 const Upload = z.looseObject({ documents: z.array(z.looseObject({ location: z.string() })) });
 const GeneratedKey = z.looseObject({ apiKey: z.looseObject({ secret: z.string().min(1) }) });
+const SessionToken = z.looseObject({
+  valid: z.boolean(),
+  token: z.string().nullish(),
+  message: z.string().nullish(),
+});
+const Onboarding = z.looseObject({ onboardingComplete: z.boolean() });
 const Settings = z.record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.null()]));
+
+/** Name of the API keys the setup creates, so they can be told apart in Settings → Developer API. */
+export const GENERATED_KEY_NAME = 'ai-eval setup';
+/** Environment variable with the password of a password-protected (single-user) instance. */
+export const ANYTHINGLLM_PASSWORD_ENV = 'ANYTHINGLLM_PASSWORD';
 
 export type WorkspaceSettings = z.infer<typeof Settings>;
 
@@ -83,6 +101,22 @@ export function anythingLlmTargets(run: ResolvedRun): AnythingLlmTarget[] {
   });
 }
 
+/**
+ * The AnythingLLM instances that enabled applications run UI tests on, one target per instance
+ * (their UI needs onboarding to be complete).
+ */
+export function anythingLlmUiInstances(run: ResolvedRun): AnythingLlmTarget[] {
+  const seen = new Set<string>();
+  return enabledApplications(run).flatMap(({ app }) => {
+    const config = run.config.applications[app];
+    if (!config?.interfaces.ui || config.target.adapter !== 'anythingllm') return [];
+    const instance = asBaseUrl(config.target.api_url);
+    if (seen.has(instance)) return [];
+    seen.add(instance);
+    return [config.target];
+  });
+}
+
 /** The name a stored document was uploaded under: its metadata title, else its file name. */
 export function documentName(document: z.infer<typeof Document>): string | null {
   const metadata = maybeJson(document.metadata);
@@ -94,13 +128,20 @@ export function documentName(document: z.infer<typeof Document>): string | null 
     .replace(/-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\.json$/i, '');
 }
 
+export interface AdminOptions {
+  /** The instance's password (single-user mode), for its internal API. */
+  password?: string | undefined;
+}
+
 export class AnythingLlmAdmin {
   private key: string | undefined;
+  private session: Promise<string | null> | undefined;
 
   /** `request` needs no base URL or headers: the admin adds both. */
   constructor(
     private readonly request: APIRequestContext,
     private readonly target: AnythingLlmTarget,
+    private readonly options: AdminOptions = {},
   ) {}
 
   private url(rest: string): string {
@@ -157,17 +198,80 @@ export class AnythingLlmAdmin {
 
   private async generateApiKey(): Promise<string> {
     const response = await this.request.post(this.url('api/system/generate-api-key'), {
+      headers: await this.internalHeaders(),
+      data: { name: GENERATED_KEY_NAME },
       timeout: this.target.request_timeout_ms,
     });
     if (!response.ok()) {
+      const reason = this.options.password
+        ? 'multi-user mode'
+        : `a password or multi-user mode; for a password, set ${ANYTHINGLLM_PASSWORD_ENV}`;
       throw new AppResponseError(
         `${this.target.api_key_env} is not set, and ${this.target.api_url} does not let the setup generate an ` +
-          `API key (HTTP ${response.status()}: it has a password or multi-user mode). Create one in ` +
-          `Settings → Developer API and add it to .env as ${this.target.api_key_env}.`,
+          `API key (HTTP ${response.status()}: it has ${reason}). Create one in Settings → Developer API ` +
+          `and add it to .env as ${this.target.api_key_env}.`,
       );
     }
     return parseWith(GeneratedKey, await readJson(response, 'API key generation'), 'API key generation')
       .apiKey.secret;
+  }
+
+  /**
+   * A session token for the internal API, signed in with the instance password; null without a
+   * password (an instance without one needs no token).
+   */
+  private sessionToken(): Promise<string | null> {
+    const { password } = this.options;
+    if (!password) return Promise.resolve(null);
+    this.session ??= (async () => {
+      const response = await this.request.post(this.url('api/request-token'), {
+        data: { password },
+        timeout: this.target.request_timeout_ms,
+      });
+      await expectOk(response, 'AnythingLLM sign-in');
+      const body = parseWith(SessionToken, await readJson(response, 'sign-in'), 'AnythingLLM sign-in');
+      if (!body.valid || !body.token) {
+        throw new AppResponseError(
+          `${this.target.api_url} refused ${ANYTHINGLLM_PASSWORD_ENV}: ${body.message ?? 'invalid password'}`,
+        );
+      }
+      return body.token;
+    })();
+    return this.session;
+  }
+
+  private async internalHeaders(): Promise<Record<string, string>> {
+    const token = await this.sessionToken();
+    return token ? { Authorization: `Bearer ${token}` } : {};
+  }
+
+  /**
+   * Marks the instance's onboarding complete, which its web UI needs: until then every page
+   * redirects to /onboarding. Instances that finished onboarding are left alone.
+   */
+  async ensureOnboardingComplete(): Promise<'already complete' | 'marked complete'> {
+    if (await this.onboardingComplete()) return 'already complete';
+    const response = await this.request.post(this.url('api/onboarding'), {
+      headers: await this.internalHeaders(),
+      timeout: this.target.request_timeout_ms,
+    });
+    if (response.status() === 401 && !this.options.password) {
+      throw new AppResponseError(
+        `${this.target.api_url} has a password: set ${ANYTHINGLLM_PASSWORD_ENV} so the setup can finish ` +
+          'its onboarding (or finish onboarding once in the browser).',
+      );
+    }
+    await expectOk(response, 'AnythingLLM onboarding');
+    return 'marked complete';
+  }
+
+  async onboardingComplete(): Promise<boolean> {
+    const response = await this.request.get(this.url('api/onboarding'), {
+      timeout: this.target.request_timeout_ms,
+    });
+    await expectOk(response, 'AnythingLLM onboarding status');
+    const body = await readJson(response, 'onboarding status');
+    return parseWith(Onboarding, body, 'AnythingLLM onboarding status').onboardingComplete;
   }
 
   async findWorkspace(): Promise<Workspace | null> {
@@ -175,6 +279,7 @@ export class AnythingLlmAdmin {
       headers: this.headers(),
       timeout: this.target.request_timeout_ms,
     });
+    // 1.20.0 answers an unknown slug with 200 and an empty list; 404 covers other versions.
     if (response.status() === 404) return null;
     await expectOk(response, `AnythingLLM workspace ${this.target.workspace}`);
     const body = parseWith(

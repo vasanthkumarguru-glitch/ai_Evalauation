@@ -1,5 +1,5 @@
 /**
- * AnythingLLM's workspace chat UI.
+ * AnythingLLM's workspace chat UI (locators checked against the 1.20.0 frontend source).
  *
  * Every test opens a new, empty thread (created through the API), so no test sees another test's
  * chat history. The answer and its sources are read from the UI's own `stream-chat` response, i.e.
@@ -24,13 +24,16 @@ import { type ChatUi, expectAnswersVisible } from './chat-ui';
 
 export class AnythingLlmChatPage implements ChatUi {
   readonly prompt: Locator;
+  /** Shown only while no answer is streaming (a "Stop generating" button takes its place). */
+  readonly sendButton: Locator;
 
   constructor(
     private readonly page: Page,
     private readonly target: AnythingLlmTarget,
     private readonly api: AnythingLlmClient,
   ) {
-    this.prompt = page.getByPlaceholder(/send a message/i);
+    this.prompt = page.getByPlaceholder('Send a message');
+    this.sendButton = page.getByRole('button', { name: 'Send prompt message to workspace' });
   }
 
   /** Opens a new, empty thread of the target workspace. */
@@ -50,7 +53,9 @@ export class AnythingLlmChatPage implements ChatUi {
     );
     const started = performance.now();
     await this.prompt.fill(message);
-    await this.prompt.press('Enter');
+    // Unlike Enter, which the UI ignores while an answer is still streaming, clicking the send
+    // button waits until it is back and enabled.
+    await this.sendButton.click();
     const response = await streamed;
     const failure = await response.finished(); // the stream ends with the complete answer
     const latencyMs = elapsedMs(started);

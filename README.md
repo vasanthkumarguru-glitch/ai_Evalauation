@@ -114,8 +114,9 @@ tool_correctness 0.00 < 0.80 — [ Tool Calling Reason: Incomplete tool usage: m
 - **Projects come from the config.** `setup-anythingllm` runs first when an enabled app uses AnythingLLM, and it is
   safe to re-run. If `ANYTHINGLLM_API_KEY` is empty, it creates an API key and keeps it in `playwright/.auth/`
   (gitignored). It configures the `acme-air` (RAG, query mode) and `acme-air-assistant` (chatbot, chat mode)
-  workspaces and embeds `sample-apps/anythingllm/corpus/`. For a password-protected AnythingLLM, set
-  `ANYTHINGLLM_UI_PASSWORD` and it signs in once for the UI tests.
+  workspaces and embeds `sample-apps/anythingllm/corpus/`. When UI tests run, it also finishes AnythingLLM's
+  onboarding, without which the UI sends every page to `/onboarding`. For a password-protected AnythingLLM, set
+  `ANYTHINGLLM_PASSWORD`: the setup uses it to create the API key and signs in once for the UI tests.
 - **Evaluation projects never retry**, because a retry would hide a flaky answer. Use `execution.repeat` to measure
   flakiness instead.
 - **The test pyramid:** API projects run every golden; UI projects run only the critical journeys, tagged `ui`.

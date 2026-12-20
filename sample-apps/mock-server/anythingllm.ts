@@ -1,13 +1,16 @@
 /**
- * Mock of the AnythingLLM developer API (the parts the framework uses), with in-memory state:
+ * Mock of the AnythingLLM API (the parts the framework uses), with in-memory state. It answers like
+ * AnythingLLM 1.20.0 on a fresh instance without a password:
  *
- *   GET  /api/v1/auth                                  key check
- *   POST /api/system/generate-api-key                  like a fresh instance without a password
+ *   GET  /api/v1/auth                                  key check (403 for a wrong key)
+ *   POST /api/system/generate-api-key                  a new API key
+ *   GET  /api/onboarding, POST /api/onboarding         onboarding status / mark it complete
  *   GET  /api/v1/workspace/{slug}                      workspace with its embedded documents
+ *                                                      (200 with `workspace: []` when it does not exist)
  *   POST /api/v1/workspace/new                         create a workspace
- *   POST /api/v1/workspace/{slug}/update               change its settings
+ *   POST /api/v1/workspace/{slug}/update               change its settings (400 when it does not exist)
  *   POST /api/v1/document/upload                       store a document (multipart `file`)
- *   POST /api/v1/workspace/{slug}/update-embeddings    embed / remove documents
+ *   POST /api/v1/workspace/{slug}/update-embeddings    embed / remove documents (400 when it does not exist)
  *   POST /api/v1/workspace/{slug}/chat                 answer a message (chat or query mode)
  *
  * Like the real app, a workspace must exist before it can chat, and in query mode it refuses to
@@ -56,6 +59,7 @@ function uploadedFileName(body: Buffer): string | null {
 
 export function anythingLlmRoutes(replay: Replay, corpus: Corpus, apiKey: string): Route[] {
   const workspaces = new Map<string, Workspace>();
+  let onboardingComplete = false;
   const uploads = new Map<string, string>(); // location → document title
   const histories = new Map<string, string[]>(); // workspace + sessionId → user messages
 
@@ -72,9 +76,13 @@ export function anythingLlmRoutes(replay: Replay, corpus: Corpus, apiKey: string
       if (authorized(context)) handle(context);
     };
 
-  const findWorkspace = (context: RequestContext): Workspace | undefined => {
+  /** The workspace a write is for; like AnythingLLM, an unknown slug gets an empty 400. */
+  const workspaceToChange = (context: RequestContext): Workspace | undefined => {
     const workspace = workspaces.get(context.params[0] ?? '');
-    if (!workspace) sendJson(context.response, 404, { workspace: null, message: 'Workspace not found' });
+    if (!workspace) {
+      context.response.statusCode = 400;
+      context.response.end();
+    }
     return workspace;
   };
 
@@ -147,6 +155,22 @@ export function anythingLlmRoutes(replay: Replay, corpus: Corpus, apiKey: string
       },
     },
     {
+      method: 'GET',
+      path: /^\/api\/onboarding$/,
+      handle: ({ response }) => {
+        sendJson(response, 200, { onboardingComplete });
+      },
+    },
+    {
+      method: 'POST',
+      path: /^\/api\/onboarding$/,
+      handle: ({ response }) => {
+        onboardingComplete = true;
+        response.statusCode = 200;
+        response.end('OK');
+      },
+    },
+    {
       method: 'POST',
       path: /^\/api\/v1\/workspace\/new$/,
       handle: v1((context) => {
@@ -166,15 +190,15 @@ export function anythingLlmRoutes(replay: Replay, corpus: Corpus, apiKey: string
       method: 'GET',
       path: /^\/api\/v1\/workspace\/([^/]+)$/,
       handle: v1((context) => {
-        const workspace = findWorkspace(context);
-        if (workspace) sendJson(context.response, 200, { workspace: [workspaceJson(workspace)] });
+        const workspace = workspaces.get(context.params[0] ?? '');
+        sendJson(context.response, 200, { workspace: workspace ? [workspaceJson(workspace)] : [] });
       }),
     },
     {
       method: 'POST',
       path: /^\/api\/v1\/workspace\/([^/]+)\/update$/,
       handle: v1((context) => {
-        const workspace = findWorkspace(context);
+        const workspace = workspaceToChange(context);
         const body = jsonBody(context);
         if (!workspace) return;
         if (isRecord(body)) Object.assign(workspace.settings, body);
@@ -199,7 +223,7 @@ export function anythingLlmRoutes(replay: Replay, corpus: Corpus, apiKey: string
       method: 'POST',
       path: /^\/api\/v1\/workspace\/([^/]+)\/update-embeddings$/,
       handle: v1((context) => {
-        const workspace = findWorkspace(context);
+        const workspace = workspaceToChange(context);
         const body = jsonBody(context);
         if (!workspace) return;
         const list = (key: string): string[] =>

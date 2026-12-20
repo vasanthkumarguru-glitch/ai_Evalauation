@@ -1,12 +1,19 @@
 /**
- * AnythingLLM workspace chat through its developer API (`/api/v1`, Bearer API key).
+ * AnythingLLM workspace chat through its developer API (`/api/v1`, Bearer API key). Checked against
+ * the AnythingLLM 1.20.0 server source.
  *
  *   POST /api/v1/workspace/{slug}/chat   { message, mode: 'chat'|'query', sessionId }
- *     → { id, type: 'textResponse', textResponse, sources: [{ title, text|chunk, … }], close, error }
+ *     → { id, type: 'textResponse', textResponse, sources: [{ title, text, score, … }], close, error }
+ *       (type 'abort' with `error` when it fails; 400 for an unknown workspace)
  *
  * `sessionId` partitions the chat history, so every session (test) starts a fresh conversation and
  * chat mode remembers earlier turns. Retrieved chunks become `retrieval_context`; document titles
- * feed the `expected_sources` check.
+ * feed the `expected_sources` check. In query mode with nothing relevant retrieved, AnythingLLM
+ * answers with the workspace's refusal text and no sources, without calling the LLM.
+ *
+ * Caveat for later turns of a conversation: when a search finds fewer than topN chunks, AnythingLLM
+ * fills the model's context with sources of earlier answers, but lists only the newly retrieved
+ * ones in `sources`, so per-turn retrieval metrics may see less context than the model did.
  */
 import { randomUUID } from 'node:crypto';
 
@@ -46,9 +53,21 @@ const History = z.looseObject({
   ),
 });
 
-/** AnythingLLM prefixes every embedded chunk with a <document_metadata> header; the judge needs only the text. */
+/**
+ * AnythingLLM prefixes every embedded chunk with a <document_metadata> header (itself after the
+ * embedder's prefix, such as "search_document: ", for embedders that need one); the judge needs only
+ * the text.
+ */
 export function stripDocumentMetadata(text: string): string {
-  return text.replace(/^\s*<document_metadata>[\s\S]*?<\/document_metadata>\s*/, '').trim();
+  return text.replace(/^\s*(?:[a-z_]+:\s*)?<document_metadata>[\s\S]*?<\/document_metadata>\s*/i, '').trim();
+}
+
+/**
+ * Removes the reasoning that AnythingLLM streams inside <think>…</think> for reasoning models; the
+ * UI folds it away, and it is not part of the answer.
+ */
+export function stripReasoning(text: string): string {
+  return text.replace(/<think>[\s\S]*?<\/think>/g, '').trim();
 }
 
 /** The retrieved chunks and the (de-duplicated) names of their documents. */
@@ -97,7 +116,7 @@ export function parseAnythingLlmStream(body: string): StreamedReply {
     if (typeof chunk.error === 'string' && chunk.error) error = chunk.error;
     else if (chunk.type === 'abort') error = chunk.textResponse ?? 'the chat was aborted';
   }
-  return { text: text.trim(), sources, error };
+  return { text: stripReasoning(text), sources, error };
 }
 
 export function anythingLlmExchange(
@@ -153,7 +172,7 @@ export class AnythingLlmClient implements AppClient {
         `AnythingLLM chat failed: ${error ?? body.textResponse ?? 'the chat was aborted'}`,
       );
     }
-    const reply = { text: (body.textResponse ?? '').trim(), sources: body.sources ?? [] };
+    const reply = { text: stripReasoning(body.textResponse ?? ''), sources: body.sources ?? [] };
     return anythingLlmExchange(message, reply, latencyMs, body);
   }
 
@@ -179,7 +198,12 @@ export class AnythingLlmClient implements AppClient {
       'AnythingLLM thread history',
     );
     const reply = body.history.findLast((entry) => entry.role === 'assistant');
-    if (!reply) throw new AppResponseError(`thread ${threadSlug} has no assistant reply`);
-    return { text: reply.content.trim(), sources: reply.sources ?? [] };
+    if (!reply) {
+      throw new AppResponseError(
+        `thread ${threadSlug} has no assistant reply (AnythingLLM leaves query-mode refusals out of the ` +
+          'thread history)',
+      );
+    }
+    return { text: stripReasoning(reply.content), sources: reply.sources ?? [] };
   }
 }
