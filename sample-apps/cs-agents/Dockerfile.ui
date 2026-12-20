@@ -1,0 +1,33 @@
+# syntax=docker/dockerfile:1
+#
+# Web UI of the OpenAI customer service agents demo (Next.js with the ChatKit web component), built
+# from the same pinned commit as the backend with the demo's own package-lock.json.
+#
+# The UI proxies /chatkit to http://127.0.0.1:8000 (hard-coded in the demo's next.config.mjs), so
+# docker-compose.yml runs it in the backend container's network namespace. In the browser, the page
+# loads ChatKit from cdn.platform.openai.com, so UI tests need internet access.
+ARG NODE_IMAGE=node:22.23.5-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb
+
+FROM ${NODE_IMAGE} AS build
+# Keep in step with Dockerfile.backend (a unit test checks that they match).
+ARG DEMO_COMMIT=bd7bfca0f5abf50529370814c3e7c88542011925
+# ChatKit's domain key: the demo's default works on localhost.
+ARG NEXT_PUBLIC_CHATKIT_DOMAIN_KEY=domain_pk_localhost_dev
+ENV NEXT_TELEMETRY_DISABLED=1 \
+    NEXT_PUBLIC_CHATKIT_DOMAIN_KEY=${NEXT_PUBLIC_CHATKIT_DOMAIN_KEY}
+
+ADD --keep-git-dir=false https://github.com/openai/openai-cs-agents-demo.git#${DEMO_COMMIT} /src
+WORKDIR /src/ui
+RUN npm ci --no-audit --no-fund && npm run build && npm prune --omit=dev --no-audit --no-fund
+
+FROM ${NODE_IMAGE}
+ENV NODE_ENV=production \
+    NEXT_TELEMETRY_DISABLED=1
+WORKDIR /app
+COPY --from=build --chown=node:node /src/ui ./
+USER node
+
+EXPOSE 3000
+HEALTHCHECK --interval=5s --timeout=3s --start-period=15s --retries=12 \
+  CMD ["node", "-e", "fetch('http://127.0.0.1:3000/').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+CMD ["node_modules/.bin/next", "start", "-H", "0.0.0.0", "-p", "3000"]

@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 import { JsonPathError, parsePath, readItems, readPath, readStrings } from '../support/clients/json-path';
 import { parseSse, parseSseJson } from '../support/clients/sse';
-import { visibleSnippet } from '../support/pages/snippet';
+import { typographicPattern, visibleSnippet } from '../support/pages/snippet';
 
 test.describe('server-sent events', () => {
   test('splits events on blank lines and joins multi-line data', () => {
@@ -75,5 +75,17 @@ test.describe('visible snippet of an answer', () => {
 
   test('is empty for an empty answer', () => {
     expect(visibleSnippet('  \n ')).toBe('');
+  });
+
+  test('is still found after typographic replacements (as AnythingLLM renders it)', () => {
+    const answer = 'Sorry, ACME Air\'s policies don\'t cover "that" -- or this... (+-2 kg)';
+    const pattern = typographicPattern(visibleSnippet(answer, 200));
+    expect(pattern.test(answer)).toBe(true);
+    expect(pattern.test('Sorry, ACME Air’s policies don’t cover “that” – or this… (±2 kg)')).toBe(true);
+    expect(pattern.test('SORRY, acme air’s POLICIES')).toBe(false); // the whole snippet must be there
+    expect(
+      typographicPattern('Up to 23 kg. Fees: $35 (one bag)?').test('up to 23 kg. fees: $35 (one bag)?'),
+    ).toBe(true);
+    expect(typographicPattern('a---b').test('a—b')).toBe(true);
   });
 });

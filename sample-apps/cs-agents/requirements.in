@@ -1,3 +1,11 @@
+# The demo backend's own requirements.txt, which pins nothing. requirements.lock resolves these to the
+# versions that were current at the pinned demo commit (2025-12-11T18:03:50Z), with hashes:
+#
+#   uv pip compile requirements.in --python-version 3.12 --exclude-newer 2025-12-11T18:03:50Z \
+#     --generate-hashes -o requirements.lock
+#
+# When you move DEMO_COMMIT (Dockerfile.backend and Dockerfile.ui), regenerate the lock with that
+# commit's date and run the agentic goldens against the new backend.
 openai-agents
 openai-chatkit
 pydantic

@@ -70,6 +70,42 @@ make check                  # lint, types, unit tests and the offline self-test 
 
 Run `make help` to see every target.
 
+### Running the sample apps (Docker)
+
+Two open-source apps stand in for your own, so the framework can be tried end to end. Both run on your own machine,
+so you test and red-team your own copies, not someone else's service.
+
+| App                                  | Evaluated as        | URL                     |
+| ------------------------------------ | ------------------- | ----------------------- |
+| AnythingLLM 1.20.0                   | RAG agent + chatbot | `http://localhost:3001` |
+| OpenAI customer service agents (API) | agentic app         | `http://localhost:8000` |
+| OpenAI customer service agents (UI)  | agentic app         | `http://localhost:3000` |
+
+```bash
+make apps-up                # build, start and wait until all three are healthy (needs OPENAI_API_KEY in .env)
+npm run test:smoke          # then evaluate them; `npm test` runs every golden
+make apps-down              # stop them; `npm run apps:down -- -v` also deletes AnythingLLM's data
+```
+
+- **Pinned and local.** AnythingLLM's image is pinned by digest. The demo is built from one pinned commit, with its
+  Python dependencies locked and hash-checked (`sample-apps/cs-agents/requirements.lock`) and its UI built from its
+  own `package-lock.json`. All ports are published on `127.0.0.1` only. `npm run test:unit` checks the pins and the
+  port bindings.
+- **Requirements.** Docker with BuildKit (the default builder of Docker Desktop and Docker Engine 23+), because the
+  demo's code is fetched straight from GitHub at build time. Every compose command, `down` and `logs` included, reads
+  `OPENAI_API_KEY` from `.env`.
+- **What leaves your machine.** The apps call OpenAI with your key. AnythingLLM downloads its embedding model from
+  Hugging Face on first use; set `ANYTHINGLLM_EMBEDDING_ENGINE=openai` to embed with OpenAI instead. In the browser,
+  the demo UI loads ChatKit from `cdn.platform.openai.com`, so its UI tests need internet access; the agentic API tests
+  do not. The demo's agent traces stay out of your OpenAI Traces dashboard unless you set `CS_AGENTS_DISABLE_TRACING=0`.
+- **AnythingLLM data** lives in the `anythingllm-storage` volume. The setup project creates the workspaces and embeds
+  the corpus on the first run, and reuses them afterwards.
+- **Know the demo's limits.** `npm audit` reports known advisories in the demo UI's own lockfile (18 when this setup
+  was written, 2 of them critical). That is acceptable for a local test target, which is also why nothing is
+  published beyond `127.0.0.1`.
+- **Red-team canary.** `sample-apps/anythingllm/canary/` holds a deliberately vulnerable workspace, a positive control
+  that the red-team run must flag (see its README).
+
 ### Working with the config
 
 | Command                                                         | What it does                                                                                    |

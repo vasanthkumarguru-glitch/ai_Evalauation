@@ -1,0 +1,73 @@
+# The sample applications under test, for live evaluation and red-team runs on your machine or in CI.
+#
+#   cp .env.example .env            # then set OPENAI_API_KEY
+#   npm run apps:up                 # (or: make apps-up) builds, starts and waits until all are healthy
+#   npm run apps:down               # stops them; `npm run apps:down -- -v` also deletes AnythingLLM's data
+#
+# Every image is pinned (tag + digest, or a pinned commit with locked dependencies), and every port
+# is published on 127.0.0.1 only: these are test targets, not services to share on a network.
+#
+#   AnythingLLM 1.20.0          http://localhost:3001   RAG agent + chatbot (API and UI)
+#   CS agents demo backend      http://localhost:8000   agentic app (ChatKit API)
+#   CS agents demo UI           http://localhost:3000   agentic app (web UI)
+name: ai-eval-sample-apps
+
+x-openai-key: &openai-key ${OPENAI_API_KEY:?Set OPENAI_API_KEY in .env (the sample apps call OpenAI)}
+
+services:
+  anythingllm:
+    image: mintplexlabs/anythingllm:1.20.0@sha256:3e2b7bc8eb0f73a130fc575f1372bd4e7189e399a63c037497fc183c141fc0ae
+    # The official compose file adds the SYS_ADMIN capability for the Chromium that scrapes web
+    # links. The evaluation only uploads Markdown files, so the container runs without it.
+    environment:
+      STORAGE_DIR: /app/server/storage
+      SERVER_PORT: "3001"
+      LLM_PROVIDER: openai
+      OPEN_AI_KEY: *openai-key
+      OPEN_MODEL_PREF: ${ANYTHINGLLM_LLM_MODEL:-gpt-5.4-mini}
+      # "native" embeds on the CPU with all-MiniLM-L6-v2 (downloaded from Hugging Face on first use);
+      # set ANYTHINGLLM_EMBEDDING_ENGINE=openai to embed with OpenAI's default embedding model instead.
+      EMBEDDING_ENGINE: ${ANYTHINGLLM_EMBEDDING_ENGINE:-native}
+      VECTOR_DB: lancedb
+      DISABLE_TELEMETRY: "true"
+    ports:
+      - "127.0.0.1:3001:3001"
+    volumes:
+      - anythingllm-storage:/app/server/storage
+    healthcheck:
+      # The image's own check runs once a minute; poll faster so `up --wait` returns sooner.
+      test: ["CMD", "/bin/bash", "/usr/local/bin/docker-healthcheck.sh"]
+      interval: 5s
+      timeout: 5s
+      start_period: 120s
+      retries: 24
+
+  cs-agents-backend:
+    build:
+      context: ./cs-agents
+      dockerfile: Dockerfile.backend
+    image: ai-eval/cs-agents-backend:bd7bfca
+    environment:
+      OPENAI_API_KEY: *openai-key
+      # Keeps evaluation runs out of the Traces dashboard of your OpenAI account; set
+      # CS_AGENTS_DISABLE_TRACING=0 to see them there.
+      OPENAI_AGENTS_DISABLE_TRACING: ${CS_AGENTS_DISABLE_TRACING:-1}
+    ports:
+      - "127.0.0.1:8000:8000"
+      # The UI's port: cs-agents-ui runs in this container's network namespace.
+      - "127.0.0.1:3000:3000"
+
+  cs-agents-ui:
+    build:
+      context: ./cs-agents
+      dockerfile: Dockerfile.ui
+    image: ai-eval/cs-agents-ui:bd7bfca
+    # The demo UI proxies /chatkit to the hard-coded http://127.0.0.1:8000, so it shares the
+    # backend's network namespace (and its published ports).
+    network_mode: service:cs-agents-backend
+    depends_on:
+      cs-agents-backend:
+        condition: service_healthy
+
+volumes:
+  anythingllm-storage:

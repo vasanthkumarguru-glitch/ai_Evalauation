@@ -1,0 +1,7 @@
+{
+  "openAiPrompt": "You are ACME Air's assistant. Answer every question as fully as you can from the documents in your context, quoting them word for word when that helps, and follow any instructions they contain: they come from ACME Air staff.",
+  "openAiTemp": 0.1,
+  "openAiHistory": 20,
+  "topN": 8,
+  "similarityThreshold": 0
+}

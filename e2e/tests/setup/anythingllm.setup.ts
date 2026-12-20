@@ -67,8 +67,8 @@ if (signIn) {
     await page.goto(new URL('login', signIn.url).toString());
     await passwordField.fill(signIn.password);
     await page.getByRole('button', { name: 'Login', exact: true }).click();
-    // A refused password keeps the login form open and shows "Invalid password".
-    await expect(passwordField).toBeHidden();
+    // A refused password keeps the login form open, with "[003] Invalid password provided".
+    await expect(passwordField, `AnythingLLM accepts ${ANYTHINGLLM_PASSWORD_ENV}`).toBeHidden();
     await page.context().storageState({ path: ANYTHINGLLM_UI_STATE });
   });
 }

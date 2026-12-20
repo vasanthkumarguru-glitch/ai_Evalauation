@@ -92,6 +92,9 @@ export function buildProjects(run: ResolvedRun, env: NodeJS.ProcessEnv = process
       name: ANYTHINGLLM_SETUP,
       testDir: 'e2e/tests/setup',
       testMatch: '**/anythingllm.setup.ts',
+      // One step at a time: on a fresh instance, AnythingLLM's SQLite database times out under
+      // concurrent writes, and the first step's API key is then reused by the others.
+      fullyParallel: false,
       retries: 1,
       timeout: 600_000, // embedding the corpus on a cold instance takes a while
     });

@@ -43,6 +43,8 @@ test.describe('projects follow the config flags', () => {
       'rag-api',
       'chatbot-api',
     ]);
+    // AnythingLLM's SQLite times out under concurrent setup writes.
+    expect(projects[0]).toMatchObject({ name: 'setup-anythingllm', fullyParallel: false });
     expect(projects.find((project) => project.name === 'rag-api')).toMatchObject({
       testDir: 'e2e/tests/rag',
       testMatch: '**/*.api.spec.ts',

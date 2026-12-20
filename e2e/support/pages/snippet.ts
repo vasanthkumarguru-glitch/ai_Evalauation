@@ -17,3 +17,20 @@ export function visibleSnippet(text: string, maxLength = 60): string {
   const lastSpace = cut.lastIndexOf(' ');
   return (lastSpace >= maxLength / 2 ? cut.slice(0, lastSpace) : cut).trim();
 }
+
+/**
+ * A case-insensitive pattern that finds `snippet` in rendered text, also after the typographic
+ * replacements markdown renderers apply (AnythingLLM's markdown-it runs with `typographer: true`):
+ * curly quotes and apostrophes, en and em dashes, the ellipsis character and ±.
+ */
+export function typographicPattern(snippet: string): RegExp {
+  const source = snippet
+    .replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')
+    .replace(/\\\.\\\.\\\./g, '(?:\\.\\.\\.|…)')
+    .replace(/---/g, '(?:---|—)')
+    .replace(/(?<![-|])--(?![-|])/g, '(?:--|–)')
+    .replace(/\\\+-/g, '(?:\\+-|±)')
+    .replace(/'/g, "['‘’]")
+    .replace(/"/g, '["“”]');
+  return new RegExp(source, 'i');
+}

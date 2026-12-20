@@ -228,7 +228,8 @@ export class AnythingLlmAdmin {
         data: { password },
         timeout: this.target.request_timeout_ms,
       });
-      await expectOk(response, 'AnythingLLM sign-in');
+      // A wrong password gets 401 with `valid: false` and a message.
+      if (response.status() !== 401) await expectOk(response, 'AnythingLLM sign-in');
       const body = parseWith(SessionToken, await readJson(response, 'sign-in'), 'AnythingLLM sign-in');
       if (!body.valid || !body.token) {
         throw new AppResponseError(

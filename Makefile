@@ -6,7 +6,8 @@ SHELL := /bin/bash
 UV := uv run --directory eval-engine
 
 .PHONY: help install lint format typecheck test-py test-unit test-offline check-generated validate generate check \
-	test-list test test-smoke report mock serve judge-check eval-batch eval-deepeval clean
+	test-list test test-smoke report mock serve judge-check eval-batch eval-deepeval clean \
+	apps-up apps-down apps-logs apps-ps
 
 help: ## List available targets
 	@grep -hE '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
@@ -67,6 +68,18 @@ report: ## Open the last Playwright HTML report
 
 mock: ## Start the offline mock replay server on 127.0.0.1:4010 (the offline run starts it itself)
 	npm run mock:start
+
+apps-up: ## Build and start the sample apps (Docker), waiting until they are healthy; needs .env with OPENAI_API_KEY
+	npm run apps:up
+
+apps-down: ## Stop the sample apps (AnythingLLM's data volume is kept; see README to delete it)
+	npm run apps:down
+
+apps-logs: ## Show the last log lines of the sample apps
+	npm run apps:logs
+
+apps-ps: ## Show the sample apps' containers and health
+	npm run apps:ps
 
 serve: ## Start the DeepEval scoring service (execution.service; Playwright normally starts it)
 	npm run eval:serve

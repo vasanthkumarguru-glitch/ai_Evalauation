@@ -1,0 +1,33 @@
+# syntax=docker/dockerfile:1
+#
+# Backend of the OpenAI customer service agents demo (FastAPI, Agents SDK, ChatKit server), the
+# agentic application under test. The demo is pinned to one commit, and its unpinned requirements.txt
+# is replaced by requirements.lock: the versions current at that commit, installed with hashes.
+#
+#   docker compose -f sample-apps/docker-compose.yml up -d --build --wait     (or: make apps-up)
+#
+# The demo code comes straight from GitHub (BuildKit's git source, the default builder of Docker
+# Engine 23+ and Docker Desktop).
+FROM python:3.12.16-slim-bookworm@sha256:632b142d1919e68b62ff253ce73cec78dc0ea7ae7809f096f50e36311ac3d0b2
+
+# Keep in step with Dockerfile.ui (a unit test checks that they match).
+ARG DEMO_COMMIT=bd7bfca0f5abf50529370814c3e7c88542011925
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1
+
+COPY requirements.lock /tmp/requirements.lock
+RUN pip install --require-hashes --no-deps -r /tmp/requirements.lock
+
+ADD --keep-git-dir=false https://github.com/openai/openai-cs-agents-demo.git#${DEMO_COMMIT} /opt/cs-agents-demo
+
+RUN useradd --create-home --uid 10001 demo
+USER demo
+WORKDIR /opt/cs-agents-demo/python-backend
+
+EXPOSE 8000
+HEALTHCHECK --interval=5s --timeout=3s --start-period=20s --retries=12 \
+  CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"]
+CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]
