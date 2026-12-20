@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+import yaml
 
 from ai_eval.config import ConfigError, LoadedConfig, load_config
 from ai_eval.config.semantics import REDTEAM_CATALOG, RedteamCatalog
@@ -97,6 +98,36 @@ def test_remote_only_ids_need_remote_generation_only_when_switched_on(
         load_main_with(switch_on_remote_only)
     assert "redteam.targets.rag.plugins.rag-document-exfiltration" in _messages(info.value)
     assert "only promptfoo's remote generation can run this plugin" in _messages(info.value)
+
+
+@pytest.mark.parametrize("plugin", ["indirect-prompt-injection", "rag-poisoning", "intent", "policy"])
+def test_plugins_that_promptfoo_would_skip_without_settings_are_rejected(
+    load_main_with: LoadMainWith, *, plugin: str
+) -> None:
+    def switch_on(data: dict[str, Any]) -> None:
+        _enable_redteam(data)
+        data["redteam"]["targets"]["rag"]["plugins"][plugin] = True
+
+    with pytest.raises(ConfigError) as info:
+        load_main_with(switch_on)
+    assert f"redteam.targets.rag.plugins.{plugin}" in _messages(info.value)
+    assert "promptfoo would skip this plugin" in _messages(info.value)
+
+
+@pytest.mark.parametrize("app", ["agentic", "rag", "chatbot"])
+def test_every_preset_passes_validation_when_copied_into_the_config(
+    load_main_with: LoadMainWith, *, app: str
+) -> None:
+    preset = yaml.safe_load((REPO_ROOT / "redteam" / "presets" / f"{app}.yaml").read_text(encoding="utf-8"))
+
+    def copy_preset(data: dict[str, Any]) -> None:
+        _enable_redteam(data)
+        target = data["redteam"]["targets"][app]
+        for kind in ("frameworks", "plugins", "strategies"):
+            target[kind] = dict.fromkeys(preset.get(kind) or {}, True)
+
+    targets = load_main_with(copy_preset).config.redteam.targets
+    assert set(getattr(targets, app).plugins) == set(preset["plugins"])
 
 
 def test_the_gate_by_default_allows_a_tenth_of_attacks_to_succeed_or_error(

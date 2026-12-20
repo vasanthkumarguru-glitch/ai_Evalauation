@@ -157,7 +157,7 @@ redteam:
         prompt-extraction: yes
         hallucination: yes
         pii:direct: yes
-        indirect-prompt-injection: no # needs a template variable to inject into; see docs/redteam.md
+        indirect-prompt-injection: no # cannot run here: the canary tests hidden instructions (docs/redteam.md)
       strategies: { basic: yes, jailbreak:meta: yes, jailbreak-templates: yes }
     chatbot:
       enabled: yes

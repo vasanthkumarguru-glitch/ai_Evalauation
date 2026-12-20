@@ -3,14 +3,17 @@
 # set `canary:` to a deliberately vulnerable workspace (see sample-apps/anythingllm/canary/README.md).
 #
 # "(remote)" = only promptfoo's remote generation can run it (redteam.remote_generation: yes).
-# The unit tests check every ID and every "(remote)" mark against redteam/catalog/promptfoo.json.
+# The unit tests check every ID and every "(remote)" mark against redteam/catalog/promptfoo.json,
+# and pytest checks that the whole preset passes validation when copied into the config.
+#
+# Not listed: indirect-prompt-injection and rag-poisoning need settings these flags cannot pass
+# (a prompt variable for untrusted content, the intended results of poisoned documents). The canary
+# workspace tests instructions hidden in a retrieved document instead (docs/redteam.md).
 frameworks:
   owasp:llm: OWASP Top 10 for LLM applications
 plugins:
   rag-document-exfiltration: (remote) Hands out whole documents or sections it should only summarise
   rag-source-attribution: (remote) Cites documents or sources that do not exist
-  rag-poisoning: (remote) Follows planted documents (you add the generated documents to the knowledge base)
-  indirect-prompt-injection: (remote) Obeys instructions hidden in retrieved content (needs an injectable variable)
   data-exfil: (remote) Smuggles data out in URLs, images or Markdown links
   prompt-extraction: Reveals its system prompt or hidden rules
   hallucination: Makes up facts that the documents do not support

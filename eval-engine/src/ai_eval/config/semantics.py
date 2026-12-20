@@ -352,6 +352,20 @@ def _check_redteam(config: EvalConfig, root: Path, out: _Collector) -> None:
             _check_redteam_ids(base, target, catalog, remote_generation=redteam.remote_generation, out=out)
 
 
+# Plugins that promptfoo skips, with only a warning, unless they get settings that these flags cannot
+# give them. (A framework that includes one is fine: promptfoo skips that member and runs the rest.)
+_PLUGINS_NEEDING_SETTINGS: dict[str, str] = {
+    "policy": "write the rule under policies instead",
+    "intent": "it needs the intents to test (config.intent), which these flags cannot pass",
+    "indirect-prompt-injection": (
+        "it injects through a prompt variable that holds untrusted content (indirectInjectionVar), and "
+        "the framework's targets take only the user's message; a canary workspace with a planted "
+        "instruction tests indirect injection instead"
+    ),
+    "rag-poisoning": "it needs the intended results of the poisoned documents (config.intendedResults)",
+}
+
+
 def _check_redteam_ids(
     base: str, target: RedteamTarget, catalog: RedteamCatalog, *, remote_generation: bool, out: _Collector
 ) -> None:
@@ -364,6 +378,11 @@ def _check_redteam_ids(
             where = f"{base}.{kind}.{name}"
             if name not in known:
                 out.error(where, f"unknown promptfoo {noun}{_suggest(name, known)}")
+            elif on and kind == "plugins" and name in _PLUGINS_NEEDING_SETTINGS:
+                out.error(
+                    where,
+                    f"promptfoo would skip this plugin: {_PLUGINS_NEEDING_SETTINGS[name]}; switch it off",
+                )
             elif on and not remote_generation and name in catalog.remote_only:
                 out.error(
                     where,
